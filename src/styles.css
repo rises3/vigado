@@ -14,18 +14,20 @@
   box-sizing: border-box;
 }
 
-html,
-body {
+html {
   height: 100%;
 }
 
 body {
+  min-height: 100%;
   margin: 0;
   font-family: "Roboto Condensed", sans-serif;
   color: var(--text);
   background:
     radial-gradient(ellipse at top, rgba(142, 27, 27, 0.25), transparent 60%),
     linear-gradient(180deg, var(--bg-2), var(--bg));
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   overflow: auto;
 }
 
@@ -235,6 +237,16 @@ body {
 .book-btn:focus-visible {
   background: linear-gradient(180deg, #b02424, var(--blood));
   box-shadow: 0 0 12px rgba(214, 165, 72, 0.5);
+}
+
+.book-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.book-btn:disabled:hover {
+  background: linear-gradient(180deg, var(--blood), #5a0f0f);
+  box-shadow: none;
 }
 
 .pager {

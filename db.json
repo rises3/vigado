@@ -26,6 +26,1831 @@
       "releaseYear": 2024,
       "posterUrl": null,
       "isActive": true
+    },
+    {
+      "id": "movie-004",
+      "title": "Csillagok között",
+      "genre": "Sci-fi, kaland",
+      "durationMinutes": 169,
+      "releaseYear": 2014,
+      "posterUrl": null,
+      "isActive": true
+    },
+    {
+      "id": "movie-005",
+      "title": "A remény rabjai",
+      "genre": "Dráma",
+      "durationMinutes": 142,
+      "releaseYear": 1994,
+      "posterUrl": null,
+      "isActive": true
+    },
+    {
+      "id": "movie-006",
+      "title": "Élősködők",
+      "genre": "Thriller, dráma",
+      "durationMinutes": 132,
+      "releaseYear": 2019,
+      "posterUrl": null,
+      "isActive": true
+    },
+    {
+      "id": "movie-007",
+      "title": "Pókember: Irány a Pókverzum!",
+      "genre": "Animáció, akció",
+      "durationMinutes": 117,
+      "releaseYear": 2018,
+      "posterUrl": null,
+      "isActive": true
+    },
+    {
+      "id": "movie-008",
+      "title": "A Gyűrűk Ura: A Gyűrű Szövetsége",
+      "genre": "Fantasy, kaland",
+      "durationMinutes": 178,
+      "releaseYear": 2001,
+      "posterUrl": null,
+      "isActive": true
+    },
+    {
+      "id": "movie-009",
+      "title": "The Batman",
+      "genre": "Akció, krimi",
+      "durationMinutes": 176,
+      "releaseYear": 2022,
+      "posterUrl": null,
+      "isActive": true
+    }
+  ],
+  "seats": [
+    {
+      "id": "movie-001-A1",
+      "movieId": "movie-001",
+      "seatId": "A1",
+      "status": "reserved"
+    },
+    {
+      "id": "movie-001-A2",
+      "movieId": "movie-001",
+      "seatId": "A2",
+      "status": "reserved"
+    },
+    {
+      "id": "movie-001-A3",
+      "movieId": "movie-001",
+      "seatId": "A3",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-A4",
+      "movieId": "movie-001",
+      "seatId": "A4",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-A5",
+      "movieId": "movie-001",
+      "seatId": "A5",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-A6",
+      "movieId": "movie-001",
+      "seatId": "A6",
+      "status": "sold"
+    },
+    {
+      "id": "movie-001-A7",
+      "movieId": "movie-001",
+      "seatId": "A7",
+      "status": "sold"
+    },
+    {
+      "id": "movie-001-A8",
+      "movieId": "movie-001",
+      "seatId": "A8",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-A9",
+      "movieId": "movie-001",
+      "seatId": "A9",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-A10",
+      "movieId": "movie-001",
+      "seatId": "A10",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-B1",
+      "movieId": "movie-001",
+      "seatId": "B1",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-B2",
+      "movieId": "movie-001",
+      "seatId": "B2",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-B3",
+      "movieId": "movie-001",
+      "seatId": "B3",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-B4",
+      "movieId": "movie-001",
+      "seatId": "B4",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-B5",
+      "movieId": "movie-001",
+      "seatId": "B5",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-B6",
+      "movieId": "movie-001",
+      "seatId": "B6",
+      "status": "sold"
+    },
+    {
+      "id": "movie-001-B7",
+      "movieId": "movie-001",
+      "seatId": "B7",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-B8",
+      "movieId": "movie-001",
+      "seatId": "B8",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-B9",
+      "movieId": "movie-001",
+      "seatId": "B9",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-B10",
+      "movieId": "movie-001",
+      "seatId": "B10",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-C1",
+      "movieId": "movie-001",
+      "seatId": "C1",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-C2",
+      "movieId": "movie-001",
+      "seatId": "C2",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-C3",
+      "movieId": "movie-001",
+      "seatId": "C3",
+      "status": "reserved"
+    },
+    {
+      "id": "movie-001-C4",
+      "movieId": "movie-001",
+      "seatId": "C4",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-C5",
+      "movieId": "movie-001",
+      "seatId": "C5",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-C6",
+      "movieId": "movie-001",
+      "seatId": "C6",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-C7",
+      "movieId": "movie-001",
+      "seatId": "C7",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-C8",
+      "movieId": "movie-001",
+      "seatId": "C8",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-C9",
+      "movieId": "movie-001",
+      "seatId": "C9",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-C10",
+      "movieId": "movie-001",
+      "seatId": "C10",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-D1",
+      "movieId": "movie-001",
+      "seatId": "D1",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-D2",
+      "movieId": "movie-001",
+      "seatId": "D2",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-D3",
+      "movieId": "movie-001",
+      "seatId": "D3",
+      "status": "reserved"
+    },
+    {
+      "id": "movie-001-D4",
+      "movieId": "movie-001",
+      "seatId": "D4",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-D5",
+      "movieId": "movie-001",
+      "seatId": "D5",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-D6",
+      "movieId": "movie-001",
+      "seatId": "D6",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-D7",
+      "movieId": "movie-001",
+      "seatId": "D7",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-D8",
+      "movieId": "movie-001",
+      "seatId": "D8",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-D9",
+      "movieId": "movie-001",
+      "seatId": "D9",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-D10",
+      "movieId": "movie-001",
+      "seatId": "D10",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-E1",
+      "movieId": "movie-001",
+      "seatId": "E1",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-E2",
+      "movieId": "movie-001",
+      "seatId": "E2",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-E3",
+      "movieId": "movie-001",
+      "seatId": "E3",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-E4",
+      "movieId": "movie-001",
+      "seatId": "E4",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-E5",
+      "movieId": "movie-001",
+      "seatId": "E5",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-E6",
+      "movieId": "movie-001",
+      "seatId": "E6",
+      "status": "reserved"
+    },
+    {
+      "id": "movie-001-E7",
+      "movieId": "movie-001",
+      "seatId": "E7",
+      "status": "sold"
+    },
+    {
+      "id": "movie-001-E8",
+      "movieId": "movie-001",
+      "seatId": "E8",
+      "status": "sold"
+    },
+    {
+      "id": "movie-001-E9",
+      "movieId": "movie-001",
+      "seatId": "E9",
+      "status": "payment_pending",
+      "paymentOrderRef": "VIG-b581c795-d4dd-4b6c-abad-9d8aa99f0bc7"
+    },
+    {
+      "id": "movie-001-E10",
+      "movieId": "movie-001",
+      "seatId": "E10",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-F1",
+      "movieId": "movie-001",
+      "seatId": "F1",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-F2",
+      "movieId": "movie-001",
+      "seatId": "F2",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-F3",
+      "movieId": "movie-001",
+      "seatId": "F3",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-F4",
+      "movieId": "movie-001",
+      "seatId": "F4",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-F5",
+      "movieId": "movie-001",
+      "seatId": "F5",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-F6",
+      "movieId": "movie-001",
+      "seatId": "F6",
+      "status": "reserved"
+    },
+    {
+      "id": "movie-001-F7",
+      "movieId": "movie-001",
+      "seatId": "F7",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-F8",
+      "movieId": "movie-001",
+      "seatId": "F8",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-F9",
+      "movieId": "movie-001",
+      "seatId": "F9",
+      "status": "payment_pending",
+      "paymentOrderRef": "VIG-b581c795-d4dd-4b6c-abad-9d8aa99f0bc7"
+    },
+    {
+      "id": "movie-001-F10",
+      "movieId": "movie-001",
+      "seatId": "F10",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G1",
+      "movieId": "movie-001",
+      "seatId": "G1",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G2",
+      "movieId": "movie-001",
+      "seatId": "G2",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G3",
+      "movieId": "movie-001",
+      "seatId": "G3",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G4",
+      "movieId": "movie-001",
+      "seatId": "G4",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G5",
+      "movieId": "movie-001",
+      "seatId": "G5",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G6",
+      "movieId": "movie-001",
+      "seatId": "G6",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G7",
+      "movieId": "movie-001",
+      "seatId": "G7",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G8",
+      "movieId": "movie-001",
+      "seatId": "G8",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G9",
+      "movieId": "movie-001",
+      "seatId": "G9",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-G10",
+      "movieId": "movie-001",
+      "seatId": "G10",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-H1",
+      "movieId": "movie-001",
+      "seatId": "H1",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-H2",
+      "movieId": "movie-001",
+      "seatId": "H2",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-H3",
+      "movieId": "movie-001",
+      "seatId": "H3",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-H4",
+      "movieId": "movie-001",
+      "seatId": "H4",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-H5",
+      "movieId": "movie-001",
+      "seatId": "H5",
+      "status": "sold"
+    },
+    {
+      "id": "movie-001-H6",
+      "movieId": "movie-001",
+      "seatId": "H6",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-H7",
+      "movieId": "movie-001",
+      "seatId": "H7",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-H8",
+      "movieId": "movie-001",
+      "seatId": "H8",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-H9",
+      "movieId": "movie-001",
+      "seatId": "H9",
+      "status": "available"
+    },
+    {
+      "id": "movie-001-H10",
+      "movieId": "movie-001",
+      "seatId": "H10",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A1",
+      "movieId": "movie-002",
+      "seatId": "A1",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A2",
+      "movieId": "movie-002",
+      "seatId": "A2",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A3",
+      "movieId": "movie-002",
+      "seatId": "A3",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A4",
+      "movieId": "movie-002",
+      "seatId": "A4",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A5",
+      "movieId": "movie-002",
+      "seatId": "A5",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A6",
+      "movieId": "movie-002",
+      "seatId": "A6",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A7",
+      "movieId": "movie-002",
+      "seatId": "A7",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A8",
+      "movieId": "movie-002",
+      "seatId": "A8",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A9",
+      "movieId": "movie-002",
+      "seatId": "A9",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-A10",
+      "movieId": "movie-002",
+      "seatId": "A10",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B1",
+      "movieId": "movie-002",
+      "seatId": "B1",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B2",
+      "movieId": "movie-002",
+      "seatId": "B2",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B3",
+      "movieId": "movie-002",
+      "seatId": "B3",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B4",
+      "movieId": "movie-002",
+      "seatId": "B4",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B5",
+      "movieId": "movie-002",
+      "seatId": "B5",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B6",
+      "movieId": "movie-002",
+      "seatId": "B6",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B7",
+      "movieId": "movie-002",
+      "seatId": "B7",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B8",
+      "movieId": "movie-002",
+      "seatId": "B8",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B9",
+      "movieId": "movie-002",
+      "seatId": "B9",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-B10",
+      "movieId": "movie-002",
+      "seatId": "B10",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C1",
+      "movieId": "movie-002",
+      "seatId": "C1",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C2",
+      "movieId": "movie-002",
+      "seatId": "C2",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C3",
+      "movieId": "movie-002",
+      "seatId": "C3",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C4",
+      "movieId": "movie-002",
+      "seatId": "C4",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C5",
+      "movieId": "movie-002",
+      "seatId": "C5",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C6",
+      "movieId": "movie-002",
+      "seatId": "C6",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C7",
+      "movieId": "movie-002",
+      "seatId": "C7",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C8",
+      "movieId": "movie-002",
+      "seatId": "C8",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C9",
+      "movieId": "movie-002",
+      "seatId": "C9",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-C10",
+      "movieId": "movie-002",
+      "seatId": "C10",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D1",
+      "movieId": "movie-002",
+      "seatId": "D1",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D2",
+      "movieId": "movie-002",
+      "seatId": "D2",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D3",
+      "movieId": "movie-002",
+      "seatId": "D3",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D4",
+      "movieId": "movie-002",
+      "seatId": "D4",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D5",
+      "movieId": "movie-002",
+      "seatId": "D5",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D6",
+      "movieId": "movie-002",
+      "seatId": "D6",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D7",
+      "movieId": "movie-002",
+      "seatId": "D7",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D8",
+      "movieId": "movie-002",
+      "seatId": "D8",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D9",
+      "movieId": "movie-002",
+      "seatId": "D9",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-D10",
+      "movieId": "movie-002",
+      "seatId": "D10",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E1",
+      "movieId": "movie-002",
+      "seatId": "E1",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E2",
+      "movieId": "movie-002",
+      "seatId": "E2",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E3",
+      "movieId": "movie-002",
+      "seatId": "E3",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E4",
+      "movieId": "movie-002",
+      "seatId": "E4",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E5",
+      "movieId": "movie-002",
+      "seatId": "E5",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E6",
+      "movieId": "movie-002",
+      "seatId": "E6",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E7",
+      "movieId": "movie-002",
+      "seatId": "E7",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E8",
+      "movieId": "movie-002",
+      "seatId": "E8",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E9",
+      "movieId": "movie-002",
+      "seatId": "E9",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-E10",
+      "movieId": "movie-002",
+      "seatId": "E10",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F1",
+      "movieId": "movie-002",
+      "seatId": "F1",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F2",
+      "movieId": "movie-002",
+      "seatId": "F2",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F3",
+      "movieId": "movie-002",
+      "seatId": "F3",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F4",
+      "movieId": "movie-002",
+      "seatId": "F4",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F5",
+      "movieId": "movie-002",
+      "seatId": "F5",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F6",
+      "movieId": "movie-002",
+      "seatId": "F6",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F7",
+      "movieId": "movie-002",
+      "seatId": "F7",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F8",
+      "movieId": "movie-002",
+      "seatId": "F8",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F9",
+      "movieId": "movie-002",
+      "seatId": "F9",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-F10",
+      "movieId": "movie-002",
+      "seatId": "F10",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-G1",
+      "movieId": "movie-002",
+      "seatId": "G1",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-G2",
+      "movieId": "movie-002",
+      "seatId": "G2",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-G3",
+      "movieId": "movie-002",
+      "seatId": "G3",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-G4",
+      "movieId": "movie-002",
+      "seatId": "G4",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-G5",
+      "movieId": "movie-002",
+      "seatId": "G5",
+      "status": "reserved"
+    },
+    {
+      "id": "movie-002-G6",
+      "movieId": "movie-002",
+      "seatId": "G6",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-G7",
+      "movieId": "movie-002",
+      "seatId": "G7",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-G8",
+      "movieId": "movie-002",
+      "seatId": "G8",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-G9",
+      "movieId": "movie-002",
+      "seatId": "G9",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-G10",
+      "movieId": "movie-002",
+      "seatId": "G10",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-H1",
+      "movieId": "movie-002",
+      "seatId": "H1",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-H2",
+      "movieId": "movie-002",
+      "seatId": "H2",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-H3",
+      "movieId": "movie-002",
+      "seatId": "H3",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-H4",
+      "movieId": "movie-002",
+      "seatId": "H4",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-H5",
+      "movieId": "movie-002",
+      "seatId": "H5",
+      "status": "reserved"
+    },
+    {
+      "id": "movie-002-H6",
+      "movieId": "movie-002",
+      "seatId": "H6",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-H7",
+      "movieId": "movie-002",
+      "seatId": "H7",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-H8",
+      "movieId": "movie-002",
+      "seatId": "H8",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-H9",
+      "movieId": "movie-002",
+      "seatId": "H9",
+      "status": "available"
+    },
+    {
+      "id": "movie-002-H10",
+      "movieId": "movie-002",
+      "seatId": "H10",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A1",
+      "movieId": "movie-003",
+      "seatId": "A1",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A2",
+      "movieId": "movie-003",
+      "seatId": "A2",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A3",
+      "movieId": "movie-003",
+      "seatId": "A3",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A4",
+      "movieId": "movie-003",
+      "seatId": "A4",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A5",
+      "movieId": "movie-003",
+      "seatId": "A5",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A6",
+      "movieId": "movie-003",
+      "seatId": "A6",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A7",
+      "movieId": "movie-003",
+      "seatId": "A7",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A8",
+      "movieId": "movie-003",
+      "seatId": "A8",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A9",
+      "movieId": "movie-003",
+      "seatId": "A9",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-A10",
+      "movieId": "movie-003",
+      "seatId": "A10",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B1",
+      "movieId": "movie-003",
+      "seatId": "B1",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B2",
+      "movieId": "movie-003",
+      "seatId": "B2",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B3",
+      "movieId": "movie-003",
+      "seatId": "B3",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B4",
+      "movieId": "movie-003",
+      "seatId": "B4",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B5",
+      "movieId": "movie-003",
+      "seatId": "B5",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B6",
+      "movieId": "movie-003",
+      "seatId": "B6",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B7",
+      "movieId": "movie-003",
+      "seatId": "B7",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B8",
+      "movieId": "movie-003",
+      "seatId": "B8",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B9",
+      "movieId": "movie-003",
+      "seatId": "B9",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-B10",
+      "movieId": "movie-003",
+      "seatId": "B10",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-C1",
+      "movieId": "movie-003",
+      "seatId": "C1",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-C2",
+      "movieId": "movie-003",
+      "seatId": "C2",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-C3",
+      "movieId": "movie-003",
+      "seatId": "C3",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-C4",
+      "movieId": "movie-003",
+      "seatId": "C4",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-C5",
+      "movieId": "movie-003",
+      "seatId": "C5",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-C6",
+      "movieId": "movie-003",
+      "seatId": "C6",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-C7",
+      "movieId": "movie-003",
+      "seatId": "C7",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-C8",
+      "movieId": "movie-003",
+      "seatId": "C8",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-C9",
+      "movieId": "movie-003",
+      "seatId": "C9",
+      "status": "sold"
+    },
+    {
+      "id": "movie-003-C10",
+      "movieId": "movie-003",
+      "seatId": "C10",
+      "status": "sold"
+    },
+    {
+      "id": "movie-003-D1",
+      "movieId": "movie-003",
+      "seatId": "D1",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-D2",
+      "movieId": "movie-003",
+      "seatId": "D2",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-D3",
+      "movieId": "movie-003",
+      "seatId": "D3",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-D4",
+      "movieId": "movie-003",
+      "seatId": "D4",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-D5",
+      "movieId": "movie-003",
+      "seatId": "D5",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-D6",
+      "movieId": "movie-003",
+      "seatId": "D6",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-D7",
+      "movieId": "movie-003",
+      "seatId": "D7",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-D8",
+      "movieId": "movie-003",
+      "seatId": "D8",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-D9",
+      "movieId": "movie-003",
+      "seatId": "D9",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-D10",
+      "movieId": "movie-003",
+      "seatId": "D10",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E1",
+      "movieId": "movie-003",
+      "seatId": "E1",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E2",
+      "movieId": "movie-003",
+      "seatId": "E2",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E3",
+      "movieId": "movie-003",
+      "seatId": "E3",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E4",
+      "movieId": "movie-003",
+      "seatId": "E4",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E5",
+      "movieId": "movie-003",
+      "seatId": "E5",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E6",
+      "movieId": "movie-003",
+      "seatId": "E6",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E7",
+      "movieId": "movie-003",
+      "seatId": "E7",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E8",
+      "movieId": "movie-003",
+      "seatId": "E8",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E9",
+      "movieId": "movie-003",
+      "seatId": "E9",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-E10",
+      "movieId": "movie-003",
+      "seatId": "E10",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F1",
+      "movieId": "movie-003",
+      "seatId": "F1",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F2",
+      "movieId": "movie-003",
+      "seatId": "F2",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F3",
+      "movieId": "movie-003",
+      "seatId": "F3",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F4",
+      "movieId": "movie-003",
+      "seatId": "F4",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F5",
+      "movieId": "movie-003",
+      "seatId": "F5",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F6",
+      "movieId": "movie-003",
+      "seatId": "F6",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F7",
+      "movieId": "movie-003",
+      "seatId": "F7",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F8",
+      "movieId": "movie-003",
+      "seatId": "F8",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F9",
+      "movieId": "movie-003",
+      "seatId": "F9",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-F10",
+      "movieId": "movie-003",
+      "seatId": "F10",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G1",
+      "movieId": "movie-003",
+      "seatId": "G1",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G2",
+      "movieId": "movie-003",
+      "seatId": "G2",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G3",
+      "movieId": "movie-003",
+      "seatId": "G3",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G4",
+      "movieId": "movie-003",
+      "seatId": "G4",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G5",
+      "movieId": "movie-003",
+      "seatId": "G5",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G6",
+      "movieId": "movie-003",
+      "seatId": "G6",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G7",
+      "movieId": "movie-003",
+      "seatId": "G7",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G8",
+      "movieId": "movie-003",
+      "seatId": "G8",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G9",
+      "movieId": "movie-003",
+      "seatId": "G9",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-G10",
+      "movieId": "movie-003",
+      "seatId": "G10",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H1",
+      "movieId": "movie-003",
+      "seatId": "H1",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H2",
+      "movieId": "movie-003",
+      "seatId": "H2",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H3",
+      "movieId": "movie-003",
+      "seatId": "H3",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H4",
+      "movieId": "movie-003",
+      "seatId": "H4",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H5",
+      "movieId": "movie-003",
+      "seatId": "H5",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H6",
+      "movieId": "movie-003",
+      "seatId": "H6",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H7",
+      "movieId": "movie-003",
+      "seatId": "H7",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H8",
+      "movieId": "movie-003",
+      "seatId": "H8",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H9",
+      "movieId": "movie-003",
+      "seatId": "H9",
+      "status": "available"
+    },
+    {
+      "id": "movie-003-H10",
+      "movieId": "movie-003",
+      "seatId": "H10",
+      "status": "available"
+    }
+  ],
+  "seatActions": [
+    {
+      "id": "be9e3337-5dcb-4c9b-aaa6-006d9b96e6e8",
+      "movieId": "movie-001",
+      "seatIds": [
+        "A1",
+        "A2"
+      ],
+      "action": "reserve",
+      "status": "reserved",
+      "createdAt": "2026-12-01T21:08:11.753Z"
+    },
+    {
+      "id": "8ab94b4b-24af-44fe-9434-76c89e4f05d2",
+      "movieId": "movie-001",
+      "seatIds": [
+        "H5"
+      ],
+      "action": "purchase",
+      "status": "sold",
+      "createdAt": "2026-12-01T21:08:15.310Z"
+    },
+    {
+      "id": "d932e255-3e46-451a-a50c-e635ac4dd985",
+      "movieId": "movie-002",
+      "seatIds": [
+        "H5",
+        "G5"
+      ],
+      "action": "reserve",
+      "status": "reserved",
+      "createdAt": "2026-12-01T21:08:20.822Z"
+    },
+    {
+      "id": "40137854-2ece-4faa-a3a5-49ccca38a350",
+      "movieId": "movie-003",
+      "seatIds": [
+        "C10",
+        "C9"
+      ],
+      "action": "purchase",
+      "status": "sold",
+      "createdAt": "2026-12-01T21:08:30.666Z"
+    },
+    {
+      "id": "32b82801-1964-490b-afd7-ba56d0f1b40b",
+      "movieId": "movie-001",
+      "seatIds": [
+        "F6",
+        "E6"
+      ],
+      "action": "reserve",
+      "status": "reserved",
+      "createdAt": "2026-12-01T21:52:11.241Z"
+    },
+    {
+      "id": "70eb9235-9dc8-4bbe-9d06-27bc18edc7ee",
+      "movieId": "movie-001",
+      "seatIds": [
+        "E7",
+        "E8"
+      ],
+      "action": "purchase",
+      "status": "sold",
+      "paymentOrderRef": "VIG-a02876df-921e-4835-8d01-d826ec5d320d",
+      "createdAt": "2026-12-01T21:59:07.426Z"
+    },
+    {
+      "id": "a3e226d2-b4e9-441f-9bad-4565f98c79b2",
+      "movieId": "movie-001",
+      "seatIds": [
+        "D3",
+        "C3"
+      ],
+      "action": "reserve",
+      "status": "reserved",
+      "createdAt": "2026-12-01T22:01:44.051Z"
+    },
+    {
+      "id": "92bcdc6f-1c87-4e12-a2d1-488a250e0278",
+      "movieId": "movie-001",
+      "seatIds": [
+        "B6",
+        "A6",
+        "A7"
+      ],
+      "action": "purchase",
+      "status": "sold",
+      "paymentOrderRef": "VIG-c0bed57d-330c-44e2-a68b-3e6d3f96bd49",
+      "createdAt": "2026-12-01T22:02:37.386Z"
+    }
+  ],
+  "settings": {
+    "ticketPriceHuf": 2500
+  },
+  "paymentOrders": [
+    {
+      "orderRef": "VIG-80ac6b2c-bcd0-450c-840b-61bf89feee36",
+      "movieId": "movie-001",
+      "seatIds": [
+        "G3"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 2500,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:25:44.829Z",
+      "expiresAt": "2026-12-01T21:35:44.829Z"
+    },
+    {
+      "orderRef": "VIG-b98bd022-bee0-4c77-969d-a44d345acf79",
+      "movieId": "movie-001",
+      "seatIds": [
+        "G3"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 2500,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:25:46.891Z",
+      "expiresAt": "2026-12-01T21:35:46.891Z"
+    },
+    {
+      "orderRef": "VIG-3f795c96-e1ad-453f-9fae-69bc046ae297",
+      "movieId": "movie-001",
+      "seatIds": [
+        "G3"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 2500,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:26:20.803Z",
+      "expiresAt": "2026-12-01T21:36:20.803Z"
+    },
+    {
+      "orderRef": "VIG-25eb7c3a-7a7d-40f1-b394-4c11304b079c",
+      "movieId": "movie-001",
+      "seatIds": [
+        "F2",
+        "F3"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 5000,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:26:50.329Z",
+      "expiresAt": "2026-12-01T21:36:50.329Z"
+    },
+    {
+      "orderRef": "VIG-2025626c-ff06-4022-b5ea-b0c6e7801467",
+      "movieId": "movie-001",
+      "seatIds": [
+        "A3"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 2500,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:28:55.702Z",
+      "expiresAt": "2026-12-01T21:38:55.702Z"
+    },
+    {
+      "orderRef": "VIG-8be78ec5-ed48-48b5-81ea-646a2bd7183e",
+      "movieId": "movie-001",
+      "seatIds": [
+        "A3"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 2500,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:30:08.437Z",
+      "expiresAt": "2026-12-01T21:40:08.437Z"
+    },
+    {
+      "orderRef": "VIG-3c0da860-f844-4778-9e8d-5420fd7e53ce",
+      "movieId": "movie-001",
+      "seatIds": [
+        "A3"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 2500,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:31:29.690Z",
+      "expiresAt": "2026-12-01T21:41:29.690Z"
+    },
+    {
+      "orderRef": "VIG-4bc0f248-4781-4901-974d-62b2cf6fcf61",
+      "movieId": "movie-001",
+      "seatIds": [
+        "G4",
+        "G3"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 5000,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:34:06.198Z",
+      "expiresAt": "2026-12-01T21:44:06.198Z"
+    },
+    {
+      "orderRef": "VIG-2b1fcf7a-a4a4-4bff-9e3e-b4ea57faa8c3",
+      "movieId": "movie-001",
+      "seatIds": [
+        "A4",
+        "A5"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 5000,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:36:00.072Z",
+      "expiresAt": "2026-12-01T21:46:00.072Z"
+    },
+    {
+      "orderRef": "VIG-89e82390-1921-4749-84e0-8428cd027784",
+      "movieId": "movie-001",
+      "seatIds": [
+        "A3",
+        "A4"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 5000,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:44:34.173Z",
+      "expiresAt": "2026-12-01T21:54:34.173Z"
+    },
+    {
+      "orderRef": "VIG-10224567-8146-41fc-bfcc-b186d2571612",
+      "movieId": "movie-001",
+      "seatIds": [
+        "C5",
+        "C6"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 5000,
+      "currency": "HUF",
+      "status": "failed",
+      "createdAt": "2026-12-01T21:45:22.662Z",
+      "expiresAt": "2026-12-01T21:55:22.662Z"
+    },
+    {
+      "orderRef": "VIG-c48545d8-ebe8-4cf0-9750-fb754e981a3b",
+      "movieId": "movie-001",
+      "seatIds": [
+        "A4",
+        "A5"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 5000,
+      "currency": "HUF",
+      "status": "not_authorized",
+      "createdAt": "2026-12-01T21:47:12.137Z",
+      "expiresAt": "2026-12-01T21:57:12.137Z",
+      "transactionId": "509528906",
+      "providerStatus": "NOTAUTHORIZED"
+    },
+    {
+      "orderRef": "VIG-7237f72d-6310-4500-943c-f025b3f668f7",
+      "movieId": "movie-001",
+      "seatIds": [
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 7500,
+      "currency": "HUF",
+      "status": "not_authorized",
+      "createdAt": "2026-12-01T21:51:34.824Z",
+      "expiresAt": "2026-12-01T22:01:34.824Z",
+      "transactionId": "509528923",
+      "providerStatus": "NOTAUTHORIZED"
+    },
+    {
+      "orderRef": "VIG-b581c795-d4dd-4b6c-abad-9d8aa99f0bc7",
+      "movieId": "movie-001",
+      "seatIds": [
+        "F9",
+        "E9"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 5000,
+      "currency": "HUF",
+      "status": "pending",
+      "createdAt": "2026-12-01T21:55:07.732Z",
+      "expiresAt": "2026-12-01T22:05:07.732Z",
+      "transactionId": "509528927",
+      "providerStatus": "AUTHORIZED"
+    },
+    {
+      "orderRef": "VIG-a02876df-921e-4835-8d01-d826ec5d320d",
+      "movieId": "movie-001",
+      "seatIds": [
+        "E7",
+        "E8"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 5000,
+      "currency": "HUF",
+      "status": "paid",
+      "createdAt": "2026-12-01T21:58:21.812Z",
+      "expiresAt": "2026-12-01T22:08:21.812Z",
+      "transactionId": "509528933",
+      "providerStatus": "FINISHED"
+    },
+    {
+      "orderRef": "VIG-c0bed57d-330c-44e2-a68b-3e6d3f96bd49",
+      "movieId": "movie-001",
+      "seatIds": [
+        "B6",
+        "A6",
+        "A7"
+      ],
+      "ticketPriceHuf": 2500,
+      "total": 7500,
+      "currency": "HUF",
+      "status": "paid",
+      "createdAt": "2026-12-01T22:01:52.133Z",
+      "expiresAt": "2026-12-01T22:11:52.133Z",
+      "transactionId": "509528946",
+      "providerStatus": "FINISHED"
     }
   ]
 }

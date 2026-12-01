@@ -1,0 +1,78 @@
+.admin-content {
+  align-items: center;
+}
+
+.back-link {
+  align-self: flex-start;
+  margin-bottom: 1rem;
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  text-decoration: underline;
+}
+
+.admin-panel {
+  width: min(100%, 34rem);
+  padding: 1.5rem;
+  border: 1px solid var(--bronze);
+  border-radius: 8px;
+  background: rgba(11, 10, 10, 0.7);
+}
+
+.admin-panel h2 {
+  margin-top: 0;
+  color: var(--gold);
+  font-family: "Cinzel", "Times New Roman", serif;
+}
+
+.admin-description,
+.admin-warning {
+  color: var(--muted);
+}
+
+.price-field {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.price-input {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.price-input input {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  color: var(--text);
+  background: #242020;
+  font: inherit;
+}
+
+.price-input input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.admin-message {
+  margin: 1rem 0 0;
+}
+
+.admin-error {
+  color: #ff858a;
+}
+
+.admin-success {
+  color: #70dc89;
+}
+
+.admin-warning {
+  margin: 1.5rem 0 0;
+  font-size: 0.9rem;
+}

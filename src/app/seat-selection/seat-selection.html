@@ -1,4 +1,4 @@
-<div class="container">
+<div class="container seat-page">
   <header class="header">
     <h1>Helyválasztás</h1>
     @if (movieTitle) {
@@ -9,41 +9,134 @@
   <main class="content seat-selection-content">
     <a class="back-link" routerLink="/user">Vissza a filmekhez</a>
 
-    <section class="seat-selection" aria-label="Moziterem és ülőhelyek">
-      <div class="cinema-screen">Vászon</div>
+    <div class="booking-panel">
+      @if (paymentStatusMessage()) {
+        <p
+          class="seat-message seat-payment-status"
+          [class.seat-success]="paymentSucceeded()"
+          role="status"
+        >
+          {{ paymentStatusMessage() }}
+        </p>
+        @if (canRetryPaymentStatus()) {
+          <button class="payment-status-retry" type="button" (click)="retryPaymentStatus()">
+            Fizetési állapot frissítése
+          </button>
+        }
+      }
+      @if (isLoading()) {
+        <p class="seat-message" aria-live="polite">Ülőhelyek betöltése…</p>
+      }
+      @if (loadError()) {
+        <p class="seat-message seat-error" role="alert">{{ loadError() }}</p>
+      }
+      @if (!isLoading() && !loadError()) {
+        <section class="seat-selection" aria-label="Moziterem és ülőhelyek">
+          <div class="cinema-screen">Vászon</div>
 
-      <div class="seat-map">
-        <div class="seat-grid">
-          @for (row of rows; track row.label) {
-            <div class="seat-row">
-              <span class="seat-row-label" [attr.aria-label]="'' + row.label + ' sor'">
-                {{ row.label }}
-              </span>
-              @for (seatNumber of row.seatNumbers; track seatNumber) {
-                <button
-                  class="seat"
-                  type="button"
-                  [class.seat-selected]="isSelected(row.label + seatNumber)"
-                  [attr.aria-label]="row.label + ' sor, ' + seatNumber + '. szék'"
-                  [attr.aria-pressed]="isSelected(row.label + seatNumber)"
-                  (click)="toggleSeat(row.label + seatNumber)"
-                >
-                  {{ seatNumber }}
-                </button>
+          <div class="seat-map">
+            <div class="seat-grid">
+              @for (row of rows; track row.label) {
+                <div class="seat-row">
+                  <span class="seat-row-label" [attr.aria-label]="'' + row.label + ' sor'">
+                    {{ row.label }}
+                  </span>
+                  @for (seatNumber of row.seatNumbers; track seatNumber) {
+                    <button
+                      class="seat"
+                      type="button"
+                      [class.seat-selected]="isSelected(row.label + seatNumber)"
+                      [class.seat-unavailable]="!isAvailable(row.label + seatNumber)"
+                      [disabled]="!isAvailable(row.label + seatNumber) || isSubmitting()"
+                      [attr.aria-label]="
+                        row.label +
+                        ' sor, ' +
+                        seatNumber +
+                        '. szék, ' +
+                        (isAvailable(row.label + seatNumber)
+                          ? 'szabad'
+                          : 'foglalt, fizetés alatt vagy eladott')
+                      "
+                      [attr.aria-pressed]="isSelected(row.label + seatNumber)"
+                      (click)="toggleSeat(row.label + seatNumber)"
+                    >
+                      {{ seatNumber }}
+                    </button>
+                  }
+                </div>
               }
             </div>
-          }
+          </div>
+
+          <div class="seat-legend">
+            <span><span class="legend-seat"></span>Szabad</span>
+            <span><span class="legend-seat legend-seat-selected"></span>Kiválasztva</span>
+            <span>
+              <span class="legend-seat legend-seat-unavailable"></span>Foglalt / fizetés alatt /
+              eladott
+            </span>
+          </div>
+        </section>
+      }
+
+      @if (ticketPriceHuf() !== null) {
+        <div class="ticket-price-summary">
+          <p>Jegyár: {{ formatPrice(ticketPriceHuf() ?? 0) }} Ft / szék</p>
+          <p>Összesen: {{ formatPrice(selectedTotalHuf()) }} Ft</p>
         </div>
-      </div>
+      }
+      @if (settingsError()) {
+        <p class="seat-message seat-error" role="alert">{{ settingsError() }}</p>
+      }
 
-      <div class="seat-legend">
-        <span><span class="legend-seat"></span>Szabad</span>
-        <span><span class="legend-seat legend-seat-selected"></span>Kiválasztva</span>
-      </div>
-    </section>
+      <p class="selected-seat-count" aria-live="polite">
+        Kiválasztott székek: {{ selectedSeatCount() }}
+      </p>
 
-    <p class="selected-seat-count" aria-live="polite">
-      Kiválasztott székek: {{ selectedSeatCount() }}
-    </p>
+      <label class="customer-email-field">
+        E-mail cím a SimplePay fizetéshez
+        <input
+          type="email"
+          autocomplete="email"
+          required
+          [value]="customerEmail()"
+          (input)="updateCustomerEmail($event)"
+        />
+      </label>
+
+      @if (actionError()) {
+        <p class="seat-message seat-error" role="alert">{{ actionError() }}</p>
+      }
+      @if (successMessage()) {
+        <p class="seat-message seat-success" role="status">{{ successMessage() }}</p>
+      }
+
+      <div class="seat-actions">
+        <button
+          class="book-btn"
+          type="button"
+          [disabled]="isLoading() || !!loadError() || isSubmitting() || selectedSeatCount() === 0"
+          (click)="submitReservation()"
+        >
+          Foglalás
+        </button>
+        <button
+          class="book-btn"
+          type="button"
+          [disabled]="
+            isLoading() ||
+            !!loadError() ||
+            !!settingsError() ||
+            !ticketPriceHuf() ||
+            !isValidCustomerEmail() ||
+            isSubmitting() ||
+            selectedSeatCount() === 0
+          "
+          (click)="submitPurchase()"
+        >
+          {{ isSubmitting() ? 'Fizetés indítása…' : 'Fizetés SimplePay-jel' }}
+        </button>
+      </div>
+    </div>
   </main>
 </div>

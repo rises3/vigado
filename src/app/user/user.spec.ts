@@ -72,28 +72,18 @@ describe('User', () => {
     const cards = fixture.nativeElement.querySelectorAll('.card') as NodeListOf<HTMLElement>;
     for (const card of cards) {
       const buttons = card.querySelectorAll('button');
-      expect(buttons).toHaveLength(2);
-      expect(Array.from(buttons).map((button) => button.textContent?.trim())).toEqual([
-        'Foglalás',
-        'Jegyvásárlás',
-      ]);
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0].textContent?.trim()).toBe('Ülőhely foglalása');
     }
   });
 
-  it('should send both movie actions to the same seat-selection page', async () => {
-    const buttons = fixture.nativeElement
-      .querySelector('.card')
-      .querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+  it('should send the movie action to the seat-selection page', async () => {
+    const button = fixture.nativeElement.querySelector('.card button') as HTMLButtonElement;
     const router = TestBed.inject(Router);
 
-    buttons[0].click();
-    await fixture.whenStable();
-    const destination = router.url;
-
-    buttons[1].click();
+    button.click();
     await fixture.whenStable();
 
-    expect(destination).toContain('/seats?movieId=movie-001');
-    expect(router.url).toBe(destination);
+    expect(router.url).toContain('/seats?movieId=movie-001');
   });
 });

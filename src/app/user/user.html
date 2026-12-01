@@ -1,4 +1,4 @@
-<div class="container">
+<div class="container user-page">
   <header class="header">
     <h1>Kisújszállási Vigadó</h1>
     <p>Jegyfoglaló rendszer</p>
@@ -36,15 +36,7 @@
                   [routerLink]="['/seats']"
                   [queryParams]="{ movieId: movie.id, movieTitle: movie.title }"
                 >
-                  Foglalás
-                </button>
-                <button
-                  class="book-btn"
-                  type="button"
-                  [routerLink]="['/seats']"
-                  [queryParams]="{ movieId: movie.id, movieTitle: movie.title }"
-                >
-                  Jegyvásárlás
+                  Ülőhely foglalása
                 </button>
               </div>
             </div>

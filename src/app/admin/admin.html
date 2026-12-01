@@ -1,1 +1,50 @@
-<p>admin works!</p>
+<div class="container">
+  <header class="header">
+    <h1>Admin felület</h1>
+    <p>Mozi beállításai</p>
+  </header>
+
+  <main class="content admin-content">
+    <a class="back-link" routerLink="/homepage">Vissza a főoldalra</a>
+
+    <section class="admin-panel" aria-labelledby="ticket-price-title">
+      <h2 id="ticket-price-title">Jegyár</h2>
+      <p class="admin-description">Az ár minden film minden ülőhelyére érvényes.</p>
+
+      @if (isLoading()) {
+        <p aria-live="polite">Beállítások betöltése…</p>
+      } @else {
+        <label class="price-field">
+          Jegyár ülőhelyenként
+          <span class="price-input">
+            <input
+              type="number"
+              min="1"
+              max="1000000"
+              step="1"
+              [value]="priceInput()"
+              [disabled]="isSaving()"
+              (input)="updatePriceInput($event)"
+            />
+            <span>Ft</span>
+          </span>
+        </label>
+
+        <button class="book-btn" type="button" [disabled]="isSaving()" (click)="savePrice()">
+          {{ isSaving() ? 'Mentés…' : 'Jegyár mentése' }}
+        </button>
+      }
+
+      @if (errorMessage()) {
+        <p class="admin-message admin-error" role="alert">{{ errorMessage() }}</p>
+      }
+      @if (successMessage()) {
+        <p class="admin-message admin-success" role="status">{{ successMessage() }}</p>
+      }
+
+      <p class="admin-warning">
+        Demóalkalmazás: az adminoldal jelenleg nincs bejelentkezéssel védve.
+      </p>
+    </section>
+  </main>
+</div>
