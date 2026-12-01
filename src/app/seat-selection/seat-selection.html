@@ -55,7 +55,7 @@
                         '. szék, ' +
                         (isAvailable(row.label + seatNumber)
                           ? 'szabad'
-                          : 'foglalt, fizetés alatt vagy eladott')
+                          : 'foglalt, fizetés alatt, eladott vagy letiltott')
                       "
                       [attr.aria-pressed]="isSelected(row.label + seatNumber)"
                       (click)="toggleSeat(row.label + seatNumber)"
@@ -73,7 +73,7 @@
             <span><span class="legend-seat legend-seat-selected"></span>Kiválasztva</span>
             <span>
               <span class="legend-seat legend-seat-unavailable"></span>Foglalt / fizetés alatt /
-              eladott
+              eladott / letiltott
             </span>
           </div>
         </section>

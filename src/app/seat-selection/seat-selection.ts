@@ -3,8 +3,7 @@ import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { concat, exhaustMap, of, Subscription, take, takeWhile, timer } from 'rxjs';
-
-type SeatStatus = 'available' | 'reserved' | 'payment_pending' | 'sold';
+import { hasCompleteSeatMap, seatRows, SeatRecord, SeatStatus } from '../seat-map';
 
 interface PaymentStatusResponse {
   orderRef: string;
@@ -16,12 +15,6 @@ interface PaymentStartResponse {
   paymentUrl: string;
   total: number;
   currency: 'HUF';
-}
-
-interface SeatRecord {
-  movieId: string;
-  seatId: string;
-  status: SeatStatus;
 }
 
 interface SeatActionResponse {
@@ -49,7 +42,7 @@ export class SeatSelection implements OnInit {
   readonly selectedTotalHuf = computed(
     () => (this.ticketPriceHuf() ?? 0) * this.selectedSeatCount(),
   );
-  readonly seatStatuses = signal<Record<string, SeatStatus>>({});
+  readonly seatStatuses = signal<Record<string, SeatStatus | 'blocked'>>({});
   readonly isLoading = signal(true);
   readonly isSubmitting = signal(false);
   readonly customerEmail = signal('');
@@ -60,17 +53,14 @@ export class SeatSelection implements OnInit {
   readonly paymentStatusMessage = signal('');
   readonly paymentSucceeded = signal(false);
   readonly canRetryPaymentStatus = signal(false);
-  readonly rows = Array.from({ length: 8 }, (_, rowIndex) => ({
-    label: String.fromCharCode(65 + rowIndex),
-    seatNumbers: Array.from({ length: 10 }, (_, seatIndex) => seatIndex + 1),
-  }));
+  readonly rows = seatRows;
 
   ngOnInit(): void {
-    this.loadTicketPrice();
     if (!this.movieId) {
       this.loadError.set('Nincs kiválasztott film. Térj vissza a filmekhez, és válassz egyet.');
       this.isLoading.set(false);
     } else {
+      this.loadTicketPrice(this.movieId);
       this.loadSeats();
     }
 
@@ -128,6 +118,7 @@ export class SeatSelection implements OnInit {
         movieId: this.movieId,
         seatIds,
         action: 'reserve',
+        channel: 'online',
       })
       .subscribe({
         next: (response) => {
@@ -186,6 +177,8 @@ export class SeatSelection implements OnInit {
         movieId: this.movieId,
         seatIds: Array.from(this.selectedSeats()),
         customerEmail: this.customerEmail().trim(),
+        expectedTicketPriceHuf: this.ticketPriceHuf(),
+        channel: 'online',
       })
       .subscribe({
         next: (payment) => {
@@ -193,6 +186,11 @@ export class SeatSelection implements OnInit {
         },
         error: (error: HttpErrorResponse) => {
           this.isSubmitting.set(false);
+          if (error.status === 409 && error.error?.code === 'PRICE_CHANGED' && this.movieId) {
+            this.actionError.set('A jegyár megváltozott. Ellenőrizd az új összeget, majd próbáld újra.');
+            this.loadTicketPrice(this.movieId);
+            return;
+          }
           if (error.status === 409) {
             this.actionError.set(
               'Egy vagy több választott szék időközben foglalt lett. Frissítettem a terem állapotát.',
@@ -232,8 +230,10 @@ export class SeatSelection implements OnInit {
     return new Intl.NumberFormat('hu-HU').format(amount);
   }
 
-  private loadTicketPrice(): void {
-    this.http.get<{ ticketPriceHuf: number }>('http://localhost:3000/settings').subscribe({
+  private loadTicketPrice(movieId: string): void {
+    this.http.get<{ ticketPriceHuf: number }>(
+      `http://localhost:3000/movie-prices/${encodeURIComponent(movieId)}`,
+    ).subscribe({
       next: (settings) => {
         this.ticketPriceHuf.set(settings.ticketPriceHuf);
         this.settingsError.set('');
@@ -295,7 +295,8 @@ export class SeatSelection implements OnInit {
   }
 
   private loadSeats(): void {
-    if (!this.movieId) {
+    const movieId = this.movieId;
+    if (!movieId) {
       return;
     }
 
@@ -303,11 +304,11 @@ export class SeatSelection implements OnInit {
     this.loadError.set('');
     this.http
       .get<SeatRecord[]>('http://localhost:3000/seats', {
-        params: { movieId: this.movieId },
+        params: { movieId },
       })
       .subscribe({
         next: (seats) => {
-          if (!this.hasCompleteSeatMap(seats)) {
+          if (!hasCompleteSeatMap(seats, movieId)) {
             this.seatStatuses.set({});
             this.selectedSeats.set(new Set());
             this.loadError.set(
@@ -329,26 +330,10 @@ export class SeatSelection implements OnInit {
       });
   }
 
-  private hasCompleteSeatMap(seats: SeatRecord[]): boolean {
-    const seatIds = new Set(seats.map((seat) => seat.seatId));
-    return (
-      seats.length === 80 &&
-      seatIds.size === 80 &&
-      this.rows.every((row) =>
-        row.seatNumbers.every((seatNumber) => seatIds.has(`${row.label}${seatNumber}`)),
-      ) &&
-      seats.every(
-        (seat) =>
-          seat.movieId === this.movieId &&
-          ['available', 'reserved', 'payment_pending', 'sold'].includes(seat.status),
-      )
-    );
-  }
-
   private setSeatStatuses(seats: SeatRecord[]): void {
-    const statuses: Record<string, SeatStatus> = {};
+    const statuses: Record<string, SeatStatus | 'blocked'> = {};
     for (const seat of seats) {
-      statuses[seat.seatId] = seat.status;
+      statuses[seat.seatId] = seat.blocked ? 'blocked' : seat.status;
     }
     this.seatStatuses.set(statuses);
     this.selectedSeats.update(

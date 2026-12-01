@@ -86,4 +86,14 @@ describe('User', () => {
 
     expect(router.url).toContain('/seats?movieId=movie-001');
   });
+
+  it('should navigate back to the homepage', async () => {
+    const link = fixture.nativeElement.querySelector('.home-link') as HTMLAnchorElement;
+    const router = TestBed.inject(Router);
+
+    link.click();
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/homepage');
+  });
 });

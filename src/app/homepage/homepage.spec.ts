@@ -3,19 +3,26 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
 import { Homepage } from './homepage';
+import { HttpClient } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
+import { Auth } from '../auth';
 
 describe('Homepage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Homepage],
-      providers: [provideRouter(routes)],
+      providers: [
+        provideRouter(routes),
+        { provide: HttpClient, useValue: { get: () => of([]) } },
+        { provide: Auth, useValue: { session: () => throwError(() => ({ status: 401 })) } },
+      ],
     }).compileComponents();
   });
 
   it.each([
-    ['User', '/user', 'Műsoron'],
-    ['Employee', '/employee', 'employee works!'],
-    ['Admin', '/admin', 'admin works!'],
+    ['Felhasználó', '/user', 'Műsoron'],
+    ['Dolgozó', '/login/employee', 'Alkalmazotti bejelentkezés'],
+    ['Admin', '/login/admin', 'Adminisztrátori bejelentkezés'],
   ])('navigates from the %s button to %s', async (label, path, content) => {
     const harness = await RouterTestingHarness.create('/homepage');
     const buttons = Array.from(harness.routeNativeElement!.querySelectorAll('button'));

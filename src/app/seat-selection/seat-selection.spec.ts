@@ -53,7 +53,7 @@ describe('SeatSelection', () => {
     fixture = TestBed.createComponent(SeatSelection);
     fixture.detectChanges();
     httpTesting.expectOne('http://localhost:3000/seats?movieId=movie-001').flush(createSeats());
-    httpTesting.expectOne('http://localhost:3000/settings').flush({ ticketPriceHuf: 2500 });
+    httpTesting.expectOne('http://localhost:3000/movie-prices/movie-001').flush({ ticketPriceHuf: 2500 });
     fixture.detectChanges();
   });
 
@@ -71,7 +71,7 @@ describe('SeatSelection', () => {
     const incompleteFixture = TestBed.createComponent(SeatSelection);
     incompleteFixture.detectChanges();
     httpTesting.expectOne('http://localhost:3000/seats?movieId=movie-001').flush([]);
-    httpTesting.expectOne('http://localhost:3000/settings').flush({ ticketPriceHuf: 2500 });
+    httpTesting.expectOne('http://localhost:3000/movie-prices/movie-001').flush({ ticketPriceHuf: 2500 });
     incompleteFixture.detectChanges();
 
     expect(incompleteFixture.nativeElement.querySelectorAll('.seat')).toHaveLength(0);
@@ -108,6 +108,26 @@ describe('SeatSelection', () => {
     expect(seat.getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('should prevent selecting a seat blocked by an administrator', () => {
+    const blockedFixture = TestBed.createComponent(SeatSelection);
+    blockedFixture.detectChanges();
+    const seats = createSeats().map((seat) =>
+      seat.seatId === 'A1' ? { ...seat, blocked: true } : seat,
+    );
+    httpTesting.expectOne('http://localhost:3000/seats?movieId=movie-001').flush(seats);
+    httpTesting.expectOne('http://localhost:3000/movie-prices/movie-001').flush({
+      ticketPriceHuf: 3200,
+    });
+    blockedFixture.detectChanges();
+
+    const seat = blockedFixture.nativeElement.querySelector('.seat') as HTMLButtonElement;
+    expect(seat.disabled).toBe(true);
+    expect(seat.classList).toContain('seat-unavailable');
+    expect(blockedFixture.nativeElement.textContent).toContain(
+      `${new Intl.NumberFormat('hu-HU').format(3200)} Ft`,
+    );
+  });
+
   it('should reserve selected seats and mark them unavailable', () => {
     getSeatButton('A1').click();
     fixture.detectChanges();
@@ -118,6 +138,7 @@ describe('SeatSelection', () => {
       movieId: 'movie-001',
       seatIds: ['A1'],
       action: 'reserve',
+      channel: 'online',
     });
     request.flush({
       transaction: { action: 'reserve' },
@@ -146,7 +167,7 @@ describe('SeatSelection', () => {
     });
     const returnFixture = TestBed.createComponent(SeatSelection);
     returnFixture.detectChanges();
-    httpTesting.expectOne('http://localhost:3000/settings').flush({ ticketPriceHuf: 2500 });
+    httpTesting.expectOne('http://localhost:3000/movie-prices/movie-001').flush({ ticketPriceHuf: 2500 });
     httpTesting.expectOne('http://localhost:3000/seats?movieId=movie-001').flush(createSeats());
     httpTesting.expectOne('http://localhost:3000/payments/order-123/status').flush({
       orderRef: 'order-123',
@@ -171,7 +192,7 @@ describe('SeatSelection', () => {
       });
       const returnFixture = TestBed.createComponent(SeatSelection);
       returnFixture.detectChanges();
-      httpTesting.expectOne('http://localhost:3000/settings').flush({ ticketPriceHuf: 2500 });
+      httpTesting.expectOne('http://localhost:3000/movie-prices/movie-001').flush({ ticketPriceHuf: 2500 });
       httpTesting.expectOne('http://localhost:3000/seats?movieId=movie-001').flush(createSeats());
       httpTesting.expectOne('http://localhost:3000/payments/order-123/status').flush({
         orderRef: 'order-123',
@@ -218,6 +239,8 @@ describe('SeatSelection', () => {
       movieId: 'movie-001',
       seatIds: ['B1'],
       customerEmail: 'test@example.com',
+      expectedTicketPriceHuf: 2500,
+      channel: 'online',
     });
     request.flush({ error: 'SimplePay sandbox credentials are not configured.' }, {
       status: 502,
@@ -249,5 +272,30 @@ describe('SeatSelection', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
       'INVALID_REQUEST',
     );
+  });
+
+  it('should refresh the price instead of starting a payment at an outdated price', () => {
+    const emailInput = fixture.nativeElement.querySelector(
+      '.customer-email-field input',
+    ) as HTMLInputElement;
+    emailInput.value = 'test@example.com';
+    emailInput.dispatchEvent(new Event('input'));
+    getSeatButton('B2').click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelectorAll('.seat-actions button')[1] as HTMLButtonElement).click();
+
+    httpTesting.expectOne('http://localhost:3000/payments').flush(
+      { error: 'Ticket price changed.', code: 'PRICE_CHANGED' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    httpTesting.expectOne('http://localhost:3000/movie-prices/movie-001').flush({
+      ticketPriceHuf: 3200,
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'jegyár megváltozott',
+    );
+    expect(fixture.componentInstance.ticketPriceHuf()).toBe(3200);
+    expect(fixture.componentInstance.selectedSeatCount()).toBe(1);
   });
 });

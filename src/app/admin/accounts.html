@@ -1,0 +1,108 @@
+<section class="accounts-panel" aria-labelledby="accounts-title">
+  <h2 id="accounts-title">Felhasználói fiókok</h2>
+  <p class="accounts-description">
+    Új vagy korábban létrehozott fiókhoz bejelentkezés előtt állíts be jelszót.
+  </p>
+
+  <form class="account-form" (ngSubmit)="save()">
+    <h3>{{ editingId() ? 'Fiók szerkesztése' : 'Új fiók' }}</h3>
+    <div class="account-fields">
+      <label>
+        Név
+        <input name="name" [(ngModel)]="name" maxlength="100" [disabled]="loading() || saving()" />
+      </label>
+      <label>
+        Felhasználónév
+        <input name="username" [(ngModel)]="username" maxlength="40" [disabled]="loading() || saving()" />
+      </label>
+      <label>
+        Szerepkör
+        <select name="role" [(ngModel)]="role" [disabled]="loading() || saving()">
+          <option value="cashier">Pénztáros</option>
+          <option value="admin">Adminisztrátor</option>
+        </select>
+      </label>
+    </div>
+    <div class="account-actions">
+      <button class="book-btn" type="submit" [disabled]="loading() || saving()">
+        {{ saving() ? 'Mentés…' : (editingId() ? 'Módosítás mentése' : 'Fiók létrehozása') }}
+      </button>
+      @if (editingId()) {
+        <button class="book-btn" type="button" [disabled]="saving()" (click)="cancelEdit()">Mégse</button>
+      }
+    </div>
+  </form>
+
+  @if (passwordAccount(); as account) {
+    <form class="account-form" (ngSubmit)="savePassword()">
+      <h3>Jelszó beállítása: {{ account.username }}</h3>
+      <div class="account-fields">
+        <label>
+          Új jelszó (legalább 12 karakter)
+          <input type="password" name="newPassword" [(ngModel)]="password" autocomplete="new-password" [disabled]="saving()" />
+        </label>
+      </div>
+      <div class="account-actions">
+        <button class="book-btn" type="submit" [disabled]="saving()">Jelszó mentése</button>
+        <button class="book-btn" type="button" [disabled]="saving()" (click)="cancelPassword()">Mégse</button>
+      </div>
+    </form>
+  }
+
+  @if (error()) {
+    <p class="account-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="account-success" role="status">{{ success() }}</p>
+  }
+
+  <div class="account-list-heading">
+    <h3>Fiókok listája</h3>
+    <button class="book-btn" type="button" [disabled]="loading() || saving()" (click)="loadAccounts()">
+      Lista frissítése
+    </button>
+  </div>
+  @if (loading()) {
+    <p role="status">Fiókok betöltése…</p>
+  } @else if (loadError()) {
+    <p class="account-error" role="alert">{{ loadError() }}</p>
+  } @else if (accounts().length === 0) {
+    <p>Még nincs létrehozott fiók.</p>
+  } @else {
+    <div class="account-table-wrapper" tabindex="0" role="region" aria-label="Felhasználói fiókok táblázata">
+      <table class="account-table">
+        <thead>
+          <tr>
+            <th scope="col">Név</th>
+            <th scope="col">Felhasználónév</th>
+            <th scope="col">Szerepkör</th>
+            <th scope="col">Állapot</th>
+            <th scope="col">Műveletek</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (account of accounts(); track account.id) {
+            <tr>
+              <td>{{ account.name }}</td>
+              <td>{{ account.username }}</td>
+              <td>{{ account.role === 'admin' ? 'Adminisztrátor' : 'Pénztáros' }}</td>
+              <td>{{ account.active ? 'Aktív' : 'Inaktív' }}</td>
+              <td>
+                <div class="account-actions">
+                  <button class="book-btn" type="button" [disabled]="saving()" (click)="edit(account)"
+                    [attr.aria-label]="account.username + ' szerkesztése'">Szerkesztés</button>
+                  <button class="book-btn" type="button" [disabled]="saving()" (click)="setPasswordTarget(account)"
+                    [attr.aria-label]="account.username + ' jelszavának beállítása'">Jelszó</button>
+                  <button class="book-btn" type="button" [disabled]="saving()" (click)="toggleActive(account)"
+                    [attr.aria-label]="account.username + (account.active ? ' inaktiválása' : ' aktiválása')">
+                    {{ account.active ? 'Inaktiválás' : 'Aktiválás' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

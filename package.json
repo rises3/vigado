@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "api": "node server.cjs",
+    "setup-admin": "node setup-admin.cjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

@@ -249,6 +249,12 @@ body {
   box-shadow: none;
 }
 
+.home-link {
+  align-self: flex-start;
+  margin: 0 0 1rem;
+  text-decoration: none;
+}
+
 .pager {
   display: flex;
   justify-content: center;

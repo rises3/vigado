@@ -1,0 +1,50 @@
+.login-page {
+  width: min(94%, 28rem);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 2rem 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-panel {
+  padding: 1.5rem;
+  border: 1px solid var(--bronze);
+  border-radius: 8px;
+  background: rgba(11, 10, 10, 0.7);
+}
+
+.login-panel h1 {
+  color: var(--gold);
+  font-family: "Cinzel", "Times New Roman", serif;
+  font-size: 1.4rem;
+}
+
+.login-panel form,
+.login-panel label {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.login-panel form {
+  gap: 1rem;
+}
+
+.login-panel input {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  color: var(--text);
+  background: #242020;
+  font: inherit;
+}
+
+.login-panel input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.login-error {
+  color: #ff858a;
+}

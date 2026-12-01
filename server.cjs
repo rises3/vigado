@@ -7,6 +7,7 @@ const {
 const path = require('node:path');
 const express = require('express');
 const jsonServer = require('json-server');
+const { hashPassword, validPassword, verifyPassword } = require('./passwords.cjs');
 
 const rowLabels = 'ABCDEFGH';
 const defaultTicketPriceHuf = 2500;
@@ -47,6 +48,9 @@ function createApi(
   const appOrigin = options.appOrigin || process.env.APP_ORIGIN || 'http://localhost:4200';
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const clock = options.clock || Date.now;
+  const sessions = new Map();
+  const loginAttempts = new Map();
+  const dummyPasswordHash = hashPassword('not-a-real-password');
 
   const state = db.getState();
   let shouldWriteInitialState = false;
@@ -66,12 +70,26 @@ function createApi(
     state.paymentOrders = [];
     shouldWriteInitialState = true;
   }
+  if (state.accounts === undefined) {
+    state.accounts = [];
+    shouldWriteInitialState = true;
+  } else if (!Array.isArray(state.accounts)) {
+    throw new Error('The accounts collection must be an array.');
+  }
+  if (state.accountCredentials === undefined) {
+    state.accountCredentials = [];
+    shouldWriteInitialState = true;
+  } else if (!Array.isArray(state.accountCredentials)) {
+    throw new Error('The accountCredentials collection must be an array.');
+  }
   if (shouldWriteInitialState) {
     db.write();
   }
 
-  function getTicketPrice() {
-    const price = db.get('settings.ticketPriceHuf').value();
+  function getTicketPrice(movie) {
+    const price = movie && movie.ticketPriceHuf !== undefined
+      ? movie.ticketPriceHuf
+      : db.get('settings.ticketPriceHuf').value();
     if (!Number.isSafeInteger(price) || price < 1 || price > 1000000) {
       throw new Error('Configured ticket price must be an integer between 1 and 1000000 HUF.');
     }
@@ -262,6 +280,13 @@ function createApi(
     }
   }
 
+  app.use((req, res, next) => {
+    const origin = req.get('origin');
+    if (origin && origin !== appOrigin) {
+      return res.status(403).json({ error: 'Origin not allowed.' });
+    }
+    next();
+  });
   app.use(jsonServer.defaults());
 
   app.post(
@@ -319,6 +344,105 @@ function createApi(
 
   app.use(jsonServer.bodyParser);
 
+  function getSession(req) {
+    const match = /(?:^|;\s*)vigado_session=([a-f0-9]{64})(?:;|$)/.exec(req.get('cookie') || '');
+    const session = match && sessions.get(match[1]);
+    if (!session) {
+      return null;
+    }
+    if (session.expiresAt <= clock()) {
+      sessions.delete(match[1]);
+      return null;
+    }
+    const account = db.get('accounts').find({ id: session.accountId }).value();
+    return account && account.active ? account : null;
+  }
+
+  function requireAdmin(req, res, next) {
+    res.set('Cache-Control', 'no-store');
+    const account = getSession(req);
+    if (!account) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    if (account.role !== 'admin') {
+      return res.status(403).json({ error: 'Administrator required.' });
+    }
+    next();
+  }
+
+  function invalidateSessions(accountId) {
+    for (const [token, session] of sessions) {
+      if (session.accountId === accountId) {
+        sessions.delete(token);
+      }
+    }
+  }
+
+  app.post('/auth/login', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const now = clock();
+    const ip = req.ip;
+    const attempts = (loginAttempts.get(ip) || []).filter((time) => now - time < 10 * 60 * 1000);
+    if (attempts.length >= 10) {
+      loginAttempts.set(ip, attempts);
+      return res.status(429).json({ error: 'Too many login attempts.' });
+    }
+    const { username, password, area } = req.body || {};
+    if (typeof username !== 'string' || username.length > 40 || typeof password !== 'string' ||
+        Buffer.byteLength(password, 'utf8') > 256 || !['admin', 'employee'].includes(area)) {
+      return res.status(400).json({ error: 'Invalid login data.' });
+    }
+    const account = db.get('accounts').value().find(
+      (item) => item.username.toLowerCase() === username.trim().toLowerCase(),
+    );
+    const credential = account && db.get('accountCredentials').find({ accountId: account.id }).value();
+    const passwordMatches = verifyPassword(password, credential ? credential.passwordHash : dummyPasswordHash);
+    if (!account || !account.active || !passwordMatches || (area === 'admin' && account.role !== 'admin')) {
+      attempts.push(now);
+      loginAttempts.set(ip, attempts);
+      return res.status(401).json({ error: 'Invalid credentials or insufficient permissions.' });
+    }
+    loginAttempts.delete(ip);
+    const oldToken = /(?:^|;\s*)vigado_session=([a-f0-9]{64})(?:;|$)/.exec(req.get('cookie') || '');
+    if (oldToken) sessions.delete(oldToken[1]);
+    const token = randomBytes(32).toString('hex');
+    const maxAge = 8 * 60 * 60 * 1000;
+    sessions.set(token, { accountId: account.id, expiresAt: now + maxAge });
+    res.cookie('vigado_session', token, { httpOnly: true, sameSite: 'strict', maxAge, path: '/' });
+    res.json({ name: account.name, role: account.role });
+  });
+
+  app.get('/auth/session', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const account = getSession(req);
+    if (!account) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    res.json({ name: account.name, role: account.role });
+  });
+
+  app.post('/auth/logout', (req, res) => {
+    const token = /(?:^|;\s*)vigado_session=([a-f0-9]{64})(?:;|$)/.exec(req.get('cookie') || '');
+    if (token) sessions.delete(token[1]);
+    res.clearCookie('vigado_session', { httpOnly: true, sameSite: 'strict', path: '/' });
+    res.status(204).end();
+  });
+
+  app.use('/admin', requireAdmin);
+  app.use('/seat-blocks', requireAdmin);
+  app.use('/movie-prices', (req, res, next) => req.method === 'GET' ? next() : requireAdmin(req, res, next));
+  app.use('/settings', (req, res, next) => req.method === 'GET' ? next() : requireAdmin(req, res, next));
+  app.use('/movies', (req, res, next) => req.method === 'GET' ? next() : requireAdmin(req, res, next));
+  app.use('/movies', (req, res, next) => {
+    if (req.method === 'GET' && (req.query._embed || req.query._expand || req.path.split('/').filter(Boolean).length > 1)) {
+      return res.status(404).json({ error: 'Related resources are not available.' });
+    }
+    next();
+  });
+  app.use(['/db', '/accountCredentials', '/seatActions'], (req, res) =>
+    res.status(404).json({ error: 'Resource not available.' }),
+  );
+
   app.use('/seats', (req, res, next) => {
     if (req.method !== 'GET') {
       return res.status(405).json({ error: 'Seat states can only be changed through POST /seat-actions.' });
@@ -371,13 +495,188 @@ function createApi(
     next();
   });
 
+  app.get('/movie-prices/:movieId', (req, res) => {
+    const movie = db.get('movies').find({ id: req.params.movieId }).value();
+    if (!movie) {
+      return res.status(404).json({ error: 'Movie not found.' });
+    }
+    try {
+      res.json({ ticketPriceHuf: getTicketPrice(movie) });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.put('/movie-prices/:movieId', (req, res) => {
+    const movie = db.get('movies').find({ id: req.params.movieId }).value();
+    if (!movie) {
+      return res.status(404).json({ error: 'Movie not found.' });
+    }
+    const ticketPriceHuf = req.body?.ticketPriceHuf;
+    if (!Number.isSafeInteger(ticketPriceHuf) || ticketPriceHuf < 1 || ticketPriceHuf > 1000000) {
+      return res.status(400).json({
+        error: 'ticketPriceHuf must be a whole number between 1 and 1000000.',
+      });
+    }
+    movie.ticketPriceHuf = ticketPriceHuf;
+    db.write();
+    res.json({ ticketPriceHuf });
+  });
+
+  app.post('/seat-blocks', (req, res) => {
+    const { movieId, seatId, blocked } = req.body || {};
+    if (typeof movieId !== 'string' || !db.get('movies').find({ id: movieId }).value()) {
+      return res.status(404).json({ error: 'Movie not found.' });
+    }
+    if (typeof seatId !== 'string' || !validSeatIds.has(seatId) || typeof blocked !== 'boolean') {
+      return res.status(400).json({ error: 'A valid seatId and boolean blocked value are required.' });
+    }
+    const seat = getSeatsForMovie(movieId).find((item) => item.seatId === seatId);
+    seat.blocked = blocked;
+    db.write();
+    res.json(seat);
+  });
+
+  app.get('/admin/accounts', (req, res) => {
+    res.json(db.get('accounts').value());
+  });
+
+  function validateAccount(body, accounts, existingId) {
+    if (
+      !body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).some((key) => !['name', 'username', 'role'].includes(key)) ||
+      typeof body.name !== 'string' || body.name.trim().length < 1 || body.name.trim().length > 100 ||
+      typeof body.username !== 'string' || !/^[a-zA-Z0-9._-]{3,40}$/.test(body.username.trim()) ||
+      !['admin', 'cashier'].includes(body.role)
+    ) {
+      return { status: 400, error: 'Invalid account data.' };
+    }
+
+    const username = body.username.trim();
+    if (accounts.some((account) =>
+      account.id !== existingId && account.username.toLowerCase() === username.toLowerCase(),
+    )) {
+      return { status: 409, error: 'Username already exists.' };
+    }
+    return { name: body.name.trim(), username, role: body.role };
+  }
+
+  app.post('/admin/accounts', (req, res) => {
+    const accounts = db.get('accounts').value();
+    const result = validateAccount(req.body, accounts);
+    if (result.error) {
+      return res.status(result.status).json({ error: result.error });
+    }
+    const account = { id: randomUUID(), ...result, active: true };
+    accounts.push(account);
+    db.write();
+    res.status(201).json(account);
+  });
+
+  app.put('/admin/accounts/:id/password', (req, res) => {
+    const account = db.get('accounts').find({ id: req.params.id }).value();
+    if (!account) {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+    if (!req.body || Object.keys(req.body).length !== 1 || !validPassword(req.body.password)) {
+      return res.status(400).json({ error: 'Password must be at least 12 characters and at most 256 UTF-8 bytes.' });
+    }
+    const credentials = db.get('accountCredentials').value();
+    const credential = credentials.find((item) => item.accountId === account.id);
+    const signedOut = getSession(req).id === account.id;
+    const passwordHash = hashPassword(req.body.password);
+    if (credential) {
+      credential.passwordHash = passwordHash;
+    } else {
+      credentials.push({ accountId: account.id, passwordHash });
+    }
+    invalidateSessions(account.id);
+    db.write();
+    res.json({ signedOut });
+  });
+
+  app.put('/admin/accounts/:id', (req, res) => {
+    const accounts = db.get('accounts').value();
+    const account = accounts.find((item) => item.id === req.params.id);
+    if (!account) {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+    const result = validateAccount(req.body, accounts, account.id);
+    if (result.error) {
+      return res.status(result.status).json({ error: result.error });
+    }
+    Object.assign(account, result);
+    db.write();
+    res.json(account);
+  });
+
+  app.patch('/admin/accounts/:id/active', (req, res) => {
+    const account = db.get('accounts').find({ id: req.params.id }).value();
+    if (!account) {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+    if (
+      !req.body || typeof req.body !== 'object' || Array.isArray(req.body) ||
+      Object.keys(req.body).length !== 1 || typeof req.body.active !== 'boolean'
+    ) {
+      return res.status(400).json({ error: 'A boolean active value is required.' });
+    }
+    account.active = req.body.active;
+    if (!account.active) {
+      invalidateSessions(account.id);
+    }
+    db.write();
+    res.json(account);
+  });
+
+  app.use('/accounts', (req, res) =>
+    res.status(404).json({ error: 'Use the account management endpoints.' }),
+  );
+
+  app.get('/admin/bookings', (req, res) => {
+    const state = db.getState();
+    const movies = new Map(state.movies.map((movie) => [movie.id, movie.title]));
+    const orderRefs = new Set(state.paymentOrders.map((order) => order.orderRef));
+    const actions = state.seatActions
+      .filter((action) =>
+        action.action === 'reserve' ||
+        (action.action === 'purchase' && !orderRefs.has(action.paymentOrderRef)),
+      )
+      .map((action) => ({
+        id: action.id,
+        movieTitle: movies.get(action.movieId) ?? null,
+        movieId: action.movieId,
+        seatIds: action.seatIds,
+        type: action.action,
+        status: action.status,
+        channel: action.channel ?? null,
+        createdAt: action.createdAt,
+      }));
+    const orders = state.paymentOrders.map((order) => ({
+      id: order.orderRef,
+      movieTitle: movies.get(order.movieId) ?? null,
+      movieId: order.movieId,
+      seatIds: order.seatIds,
+      type: 'purchase',
+      status: order.status,
+      channel: order.channel ?? null,
+      createdAt: order.createdAt,
+    }));
+    res.json([...actions, ...orders].sort((a, b) =>
+      (b.createdAt || '').localeCompare(a.createdAt || ''),
+    ));
+  });
+
   app.post('/seat-actions', async (req, res) => {
-    const { movieId, seatIds, action } = req.body || {};
+    const { movieId, seatIds, action, channel } = req.body || {};
     if (typeof movieId !== 'string' || movieId.length === 0) {
       return res.status(400).json({ error: 'movieId is required.' });
     }
     if (action !== 'reserve') {
       return res.status(400).json({ error: 'Only reserve actions are allowed. Purchases require SimplePay.' });
+    }
+    if (channel !== undefined && channel !== 'online') {
+      return res.status(400).json({ error: 'Unsupported recording channel.' });
     }
     if (
       !Array.isArray(seatIds) ||
@@ -396,7 +695,7 @@ function createApi(
     const movieSeats = getSeatsForMovie(movieId);
     const seatsById = new Map(movieSeats.map((seat) => [seat.seatId, seat]));
     const unavailableSeatIds = seatIds.filter(
-      (seatId) => seatsById.get(seatId)?.status !== 'available',
+      (seatId) => seatsById.get(seatId)?.status !== 'available' || seatsById.get(seatId)?.blocked === true,
     );
     if (unavailableSeatIds.length > 0) {
       return res.status(409).json({
@@ -418,6 +717,7 @@ function createApi(
       seatIds,
       action: 'reserve',
       status: 'reserved',
+      ...(channel === 'online' ? { channel } : {}),
       createdAt: new Date().toISOString(),
     };
     state.seats = updatedSeats;
@@ -431,9 +731,12 @@ function createApi(
   });
 
   app.post('/payments', async (req, res) => {
-    const { movieId, seatIds, customerEmail } = req.body || {};
+    const { movieId, seatIds, customerEmail, expectedTicketPriceHuf, channel } = req.body || {};
     if (typeof movieId !== 'string' || movieId.length === 0) {
       return res.status(400).json({ error: 'movieId is required.' });
+    }
+    if (channel !== undefined && channel !== 'online') {
+      return res.status(400).json({ error: 'Unsupported recording channel.' });
     }
     if (
       !Array.isArray(seatIds) ||
@@ -456,22 +759,30 @@ function createApi(
       return res.status(404).json({ error: 'Movie not found.' });
     }
 
+    await reconcileExpiredPayments();
     let ticketPriceHuf;
     try {
-      ticketPriceHuf = getTicketPrice();
+      ticketPriceHuf = getTicketPrice(movie);
     } catch (error) {
       return res.status(500).json({ error: error.message });
+    }
+    if (expectedTicketPriceHuf !== undefined) {
+      if (!Number.isSafeInteger(expectedTicketPriceHuf) || expectedTicketPriceHuf < 1) {
+        return res.status(400).json({ error: 'expectedTicketPriceHuf must be a positive whole number.' });
+      }
+      if (expectedTicketPriceHuf !== ticketPriceHuf) {
+        return res.status(409).json({ error: 'Ticket price changed.', code: 'PRICE_CHANGED' });
+      }
     }
     const total = ticketPriceHuf * seatIds.length;
     if (!Number.isSafeInteger(total)) {
       return res.status(400).json({ error: 'The payment total is invalid.' });
     }
 
-    await reconcileExpiredPayments();
     const movieSeats = getSeatsForMovie(movieId);
     const seatsById = new Map(movieSeats.map((seat) => [seat.seatId, seat]));
     const unavailableSeatIds = seatIds.filter(
-      (seatId) => seatsById.get(seatId)?.status !== 'available',
+      (seatId) => seatsById.get(seatId)?.status !== 'available' || seatsById.get(seatId)?.blocked === true,
     );
     if (unavailableSeatIds.length > 0) {
       return res.status(409).json({
@@ -490,6 +801,7 @@ function createApi(
       total,
       currency: 'HUF',
       status: 'starting',
+      ...(channel === 'online' ? { channel } : {}),
       createdAt: new Date().toISOString(),
       expiresAt,
     };
@@ -586,6 +898,13 @@ function createApi(
     res.status(404).json({ error: 'Payment orders are only accessible through payment endpoints.' }),
   );
 
+  app.use((req, res, next) => {
+    if (req.path.split('/').filter(Boolean).length > 2 || req.query._embed || req.query._expand) {
+      return res.status(404).json({ error: 'Related resources are not available.' });
+    }
+    next();
+  });
+
   app.use(router);
 
   return app;
@@ -593,7 +912,7 @@ function createApi(
 
 if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
-  createApi().listen(port, () => {
+  createApi().listen(port, '127.0.0.1', () => {
     console.log(`Vigado API listening on http://localhost:${port}`);
   });
 }

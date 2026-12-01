@@ -1,0 +1,20 @@
+<main class="login-page">
+  <a class="book-btn home-link" routerLink="/homepage">Vissza a főoldalra</a>
+  <section class="login-panel">
+    <h1>{{ area === 'admin' ? 'Adminisztrátori' : 'Alkalmazotti' }} bejelentkezés</h1>
+    <form (ngSubmit)="login()">
+      <label>Felhasználónév
+        <input name="username" [(ngModel)]="username" autocomplete="username" [disabled]="loading()" />
+      </label>
+      <label>Jelszó
+        <input type="password" name="password" [(ngModel)]="password" autocomplete="current-password" [disabled]="loading()" />
+      </label>
+      @if (error()) {
+        <p class="login-error" role="alert">{{ error() }}</p>
+      }
+      <button class="book-btn" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Bejelentkezés…' : 'Bejelentkezés' }}
+      </button>
+    </form>
+  </section>
+</main>

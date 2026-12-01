@@ -1,0 +1,115 @@
+:host {
+  display: block;
+  width: min(100%, 56rem);
+}
+
+.accounts-panel {
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid var(--bronze);
+  border-radius: 8px;
+  background: rgba(11, 10, 10, 0.7);
+}
+
+.accounts-panel h2,
+.accounts-panel h3 {
+  color: var(--gold);
+  font-family: "Cinzel", "Times New Roman", serif;
+}
+
+.accounts-panel h2 {
+  margin-top: 0;
+}
+
+.accounts-description {
+  color: var(--muted);
+}
+
+.account-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+
+.account-fields label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.account-fields input,
+.account-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  color: var(--text);
+  background: #242020;
+  font: inherit;
+}
+
+.account-fields input:focus-visible,
+.account-fields select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.account-list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.account-list-heading h3 {
+  margin: 0;
+}
+
+.account-list-heading .book-btn {
+  margin-top: 0;
+}
+
+.account-table-wrapper {
+  max-width: 100%;
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.account-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.account-table th,
+.account-table td {
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--bronze);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.account-table th {
+  color: var(--gold);
+}
+
+.account-table .account-actions {
+  margin-top: 0;
+}
+
+.account-error {
+  color: #ff858a;
+}
+
+.account-success {
+  color: #70dc89;
+}

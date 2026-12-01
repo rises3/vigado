@@ -3,11 +3,15 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
+const net = require('node:net');
+const { spawn } = require('node:child_process');
 const { test } = require('node:test');
 const { createApi, createSignature } = require('./server.cjs');
+const { hashPassword, verifyPassword } = require('./passwords.cjs');
 
 const merchant = 'TESTMERCHANT';
 const secretKey = 'test-secret-key';
+const adminPassword = 'test-admin-password';
 
 function signedResponse(data) {
   const body = JSON.stringify(data);
@@ -26,17 +30,30 @@ async function startTestServer(t, options = {}) {
   fs.writeFileSync(
     databasePath,
     JSON.stringify({
-      movies: [{ id: 'movie-001', title: 'Test film' }],
+      movies: [
+        { id: 'movie-001', title: 'Test film' },
+        { id: 'movie-002', title: 'Another film' },
+      ],
       seats: [],
       seatActions: [],
       settings: { ticketPriceHuf: 2500 },
       paymentOrders: [],
+      accounts: [{ id: 'bootstrap', name: 'Admin', username: 'admin', role: 'admin', active: true }],
+      accountCredentials: [{ accountId: 'bootstrap', passwordHash: hashPassword(adminPassword) }],
     }),
   );
 
   const server = createApi(databasePath, options).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const login = await fetch(`${baseUrl}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: adminPassword, area: 'admin' }),
+  });
+  assert.equal(login.status, 200);
+  const adminCookie = login.headers.get('set-cookie').split(';')[0];
 
   t.after(async () => {
     await new Promise((resolve, reject) => {
@@ -46,18 +63,340 @@ async function startTestServer(t, options = {}) {
   });
 
   return {
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl,
     databasePath,
+    adminCookie,
   };
 }
 
-function postJson(url, body) {
+function postJson(url, body, cookie) {
   return fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
     body: JSON.stringify(body),
   });
 }
+
+test('local setup sets an existing administrator password without exposing it', { timeout: 10000 }, async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'vigado-setup-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  fs.copyFileSync(path.join(__dirname, 'setup-admin.cjs'), path.join(directory, 'setup-admin.cjs'));
+  fs.copyFileSync(path.join(__dirname, 'passwords.cjs'), path.join(directory, 'passwords.cjs'));
+  const database = path.join(directory, 'db.json');
+  fs.writeFileSync(database, JSON.stringify({
+    accounts: [{ id: 'existing', name: 'Existing', username: 'admin', role: 'admin', active: true }],
+    movies: [{ id: 'kept' }],
+  }));
+  const socket = net.createServer().listen(0, '127.0.0.1');
+  await once(socket, 'listening');
+  const port = socket.address().port;
+  await new Promise((resolve) => socket.close(resolve));
+  const script = "Object.defineProperty(process.stdin,'isTTY',{value:true}); process.stdin.setRawMode=()=>{}; process.argv=[process.execPath,process.argv[1],'admin']; require(process.argv[1]);";
+  const child = spawn(process.execPath, ['-e', script, path.join(directory, 'setup-admin.cjs')], {
+    env: { ...process.env, PORT: String(port) }, stdio: 'pipe',
+  });
+  const timer = setTimeout(() => child.kill(), 5000);
+  t.after(() => clearTimeout(timer));
+  let output = '';
+  let replies = 0;
+  child.stdout.on('data', (chunk) => {
+    output += chunk.toString();
+    if (replies === 0 && output.includes('karakter):')) {
+      replies++;
+      child.stdin.write('example-secure-password\r');
+    } else if (replies === 1 && output.includes('Jelszó újra:')) {
+      replies++;
+      child.stdin.end('example-secure-password\r');
+    }
+  });
+  child.stderr.on('data', (chunk) => { output += chunk.toString(); });
+  const [code] = await once(child, 'close');
+  assert.equal(code, 0, output);
+  assert.equal(replies, 2);
+  assert.equal(output.includes('example-secure-password'), false);
+  const saved = JSON.parse(fs.readFileSync(database, 'utf8'));
+  assert.equal(saved.accounts[0].id, 'existing');
+  assert.equal(saved.movies[0].id, 'kept');
+  assert.equal(verifyPassword('example-secure-password', saved.accountCredentials[0].passwordHash), true);
+});
+
+test('login enforces roles, protects administrative data and invalidates sessions', async (t) => {
+  const { baseUrl, databasePath, adminCookie } = await startTestServer(t);
+  const call = (path, cookie, method = 'GET', body) => fetch(`${baseUrl}${path}`, {
+    method,
+    headers: { ...(cookie ? { Cookie: cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  assert.equal((await call('/admin/accounts')).status, 401);
+  assert.equal((await call('/admin/bookings')).status, 401);
+  assert.equal((await call('/seat-blocks', undefined, 'POST', {})).status, 401);
+  assert.equal((await call('/movie-prices/movie-001', undefined, 'PUT', { ticketPriceHuf: 10 })).status, 401);
+  assert.equal((await call('/db', adminCookie)).status, 404);
+  assert.equal((await call('/accountCredentials', adminCookie)).status, 404);
+  assert.equal((await call('/seatActions', adminCookie)).status, 404);
+  assert.equal((await call('/movies/movie-001/seatActions')).status, 404);
+  assert.equal((await call('/movies?_embed=seatActions')).status, 404);
+
+  const created = await call('/admin/accounts', adminCookie, 'POST', {
+    name: 'Cashier', username: 'cashier', role: 'cashier',
+  });
+  const cashier = await created.json();
+  assert.equal(created.status, 201);
+  assert.equal((await postJson(`${baseUrl}/auth/login`, {
+    username: 'cashier', password: 'cashier-password', area: 'employee',
+  })).status, 401);
+  assert.equal((await call(`/admin/accounts/${cashier.id}/password`, adminCookie, 'PUT', {
+    password: 'cashier-password',
+  })).status, 200);
+  assert.equal((await postJson(`${baseUrl}/auth/login`, {
+    username: 'cashier', password: 'cashier-password', area: 'admin',
+  })).status, 401);
+  const login = await postJson(`${baseUrl}/auth/login`, {
+    username: 'CASHIER', password: 'cashier-password', area: 'employee',
+  });
+  assert.equal(login.status, 200);
+  assert.match(login.headers.get('set-cookie'), /HttpOnly/);
+  assert.match(login.headers.get('set-cookie'), /SameSite=Strict/);
+  const cashierCookie = login.headers.get('set-cookie').split(';')[0];
+  assert.equal((await call('/auth/session', cashierCookie)).status, 200);
+  assert.equal((await call('/admin/accounts', cashierCookie)).status, 403);
+  assert.equal((await call('/admin/bookings', cashierCookie)).status, 403);
+  assert.equal((await call('/settings/ticket-price', cashierCookie, 'PUT', { ticketPriceHuf: 5 })).status, 403);
+  assert.equal((await call(`/admin/accounts/${cashier.id}/password`, adminCookie, 'PUT', {
+    password: 'new-cashier-password',
+  })).status, 200);
+  assert.equal((await call('/auth/session', cashierCookie)).status, 401);
+  assert.equal((await postJson(`${baseUrl}/auth/login`, {
+    username: 'cashier', password: 'cashier-password', area: 'employee',
+  })).status, 401);
+  const renewedLogin = await postJson(`${baseUrl}/auth/login`, {
+    username: 'cashier', password: 'new-cashier-password', area: 'employee',
+  });
+  assert.equal(renewedLogin.status, 200);
+  const renewedCookie = renewedLogin.headers.get('set-cookie').split(';')[0];
+  assert.equal((await call(`/admin/accounts/${cashier.id}`, adminCookie, 'PUT', {
+    name: 'Cashier', username: 'cashier', role: 'admin',
+  })).status, 200);
+  assert.equal((await call('/admin/accounts', renewedCookie)).status, 200);
+  assert.equal((await call(`/admin/accounts/${cashier.id}`, adminCookie, 'PUT', {
+    name: 'Cashier', username: 'cashier', role: 'cashier',
+  })).status, 200);
+  assert.equal((await call('/admin/accounts', renewedCookie)).status, 403);
+  assert.equal((await fetch(`${baseUrl}/admin/accounts`, {
+    headers: { Cookie: adminCookie, Origin: 'http://malicious.example' },
+  })).status, 403);
+  assert.equal((await call(`/admin/accounts/${cashier.id}/active`, adminCookie, 'PATCH', { active: false })).status, 200);
+  assert.equal((await call('/auth/session', renewedCookie)).status, 401);
+  assert.equal((await postJson(`${baseUrl}/auth/login`, {
+    username: 'cashier', password: 'new-cashier-password', area: 'employee',
+  })).status, 401);
+  const stored = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
+  assert.equal(JSON.stringify(stored).includes('cashier-password'), false);
+  assert.equal((await call('/auth/logout', adminCookie, 'POST', {})).status, 204);
+  assert.equal((await call('/admin/accounts', adminCookie)).status, 401);
+});
+
+test('accounts persist, validate unique usernames, support edits and reversible inactivation', async (t) => {
+  const { baseUrl, databasePath, adminCookie } = await startTestServer(t);
+  const request = (method, path, body) => fetch(`${baseUrl}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify(body),
+  });
+  assert.equal((await (await fetch(`${baseUrl}/admin/accounts`, { headers: { Cookie: adminCookie } })).json()).length, 1);
+  const created = await request('POST', '/admin/accounts', {
+    name: ' Test User ', username: ' Test.User ', role: 'cashier',
+  });
+  assert.equal(created.status, 201);
+  const account = await created.json();
+  assert.deepEqual({ ...account, id: '<id>' }, {
+    id: '<id>', name: 'Test User', username: 'Test.User', role: 'cashier', active: true,
+  });
+  assert.equal((await request('POST', '/admin/accounts', {
+    name: 'Other', username: 'test.user', role: 'admin',
+  })).status, 409);
+  assert.equal((await request('POST', '/admin/accounts', {
+    name: 'Other', username: 'valid.user', role: 'cashier', password: 'not-stored',
+  })).status, 400);
+  assert.equal((await request('POST', '/admin/accounts', {
+    name: ' ', username: 'ab', role: 'unknown',
+  })).status, 400);
+  assert.equal((await request('PATCH', `/admin/accounts/${account.id}/active`, { active: false })).status, 200);
+  const edited = await request('PUT', `/admin/accounts/${account.id}`, {
+    name: 'Updated', username: 'TEST.USER', role: 'admin',
+  });
+  assert.equal(edited.status, 200);
+  assert.equal((await edited.json()).active, false);
+  assert.equal((await request('POST', '/admin/accounts', {
+    name: 'Other', username: 'test.user', role: 'admin',
+  })).status, 409);
+  assert.equal((await request('PATCH', `/admin/accounts/${account.id}/active`, { active: 'true' })).status, 400);
+  assert.equal((await request('PATCH', '/admin/accounts/missing/active', { active: true })).status, 404);
+  assert.equal((await request('PUT', '/admin/accounts/missing', {
+    name: 'Other', username: 'other', role: 'admin',
+  })).status, 404);
+  assert.equal((await request('PATCH', `/admin/accounts/${account.id}/active`, { active: true })).status, 200);
+  assert.equal((await fetch(`${baseUrl}/accounts`)).status, 404);
+  assert.equal((await request('POST', '/accounts', {
+    name: 'Bypass', username: 'bypass', role: 'admin',
+  })).status, 404);
+  const saved = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
+  assert.deepEqual(saved.accounts[1], { ...account, name: 'Updated', username: 'TEST.USER', role: 'admin', active: true });
+  const restartedServer = createApi(databasePath).listen(0, '127.0.0.1');
+  await once(restartedServer, 'listening');
+  t.after(() => new Promise((resolve, reject) =>
+    restartedServer.close((error) => error ? reject(error) : resolve()),
+  ));
+  const restartUrl = `http://127.0.0.1:${restartedServer.address().port}`;
+  const restartedLogin = await postJson(`${restartUrl}/auth/login`, { username: 'admin', password: adminPassword, area: 'admin' });
+  const restored = await fetch(`${restartUrl}/admin/accounts`, {
+    headers: { Cookie: restartedLogin.headers.get('set-cookie').split(';')[0] },
+  });
+  assert.deepEqual(await restored.json(), saved.accounts);
+});
+
+test('admin list includes reservations and payment attempts without duplicate purchases', async (t) => {
+  let orderRef;
+  const { baseUrl, adminCookie } = await startTestServer(t, {
+    merchant,
+    secretKey,
+    fetchImpl: async (url, options) => {
+      if (url.endsWith('/start')) {
+        orderRef = JSON.parse(options.body).orderRef;
+        return signedResponse({
+          transactionId: 900001234,
+          paymentUrl: 'https://sb-checkout.simplepay.hu/pay/demo',
+        });
+      }
+      return signedResponse({ transactions: [{
+        merchant, orderRef, transactionId: 900001234, total: 2500, status: 'FINISHED',
+      }] });
+    },
+  });
+  const reserve = (seatId, channel) => postJson(`${baseUrl}/seat-actions`, {
+    movieId: 'movie-001', seatIds: [seatId], action: 'reserve', channel,
+  });
+  const legacy = await (await reserve('A1')).json();
+  const current = await (await reserve('A2', 'online')).json();
+  assert.equal((await reserve('A3', 'invalid')).status, 400);
+  const response = await postJson(`${baseUrl}/payments`, {
+    movieId: 'movie-001', seatIds: ['B1'], customerEmail: 'test@example.com', channel: 'online',
+  });
+  const payment = await response.json();
+  let bookings = await (await fetch(`${baseUrl}/admin/bookings`, { headers: { Cookie: adminCookie } })).json();
+  assert.equal(bookings.length, 3);
+  assert.equal(bookings.find((item) => item.id === legacy.transaction.id).channel, null);
+  assert.equal(bookings.find((item) => item.id === current.transaction.id).channel, 'online');
+  assert.equal(bookings.find((item) => item.id === payment.orderRef).status, 'pending');
+  assert.equal(bookings.find((item) => item.id === payment.orderRef).movieTitle, 'Test film');
+  assert.equal(bookings.find((item) => item.id === payment.orderRef).channel, 'online');
+  assert.equal('customerEmail' in bookings.find((item) => item.id === payment.orderRef), false);
+
+  await fetch(`${baseUrl}/payments/${encodeURIComponent(payment.orderRef)}/status`);
+  bookings = await (await fetch(`${baseUrl}/admin/bookings`, { headers: { Cookie: adminCookie } })).json();
+  assert.equal(bookings.length, 3);
+  assert.equal(bookings.find((item) => item.id === payment.orderRef).status, 'paid');
+});
+
+test('movie-specific prices persist and determine the payment total', async (t) => {
+  let startPayload;
+  const { baseUrl, databasePath, adminCookie } = await startTestServer(t, {
+    merchant,
+    secretKey,
+    fetchImpl: async (url, options) => {
+      startPayload = JSON.parse(options.body);
+      return signedResponse({
+        transactionId: 900001234,
+        paymentUrl: 'https://sb-checkout.simplepay.hu/pay/demo',
+      });
+    },
+  });
+  const setPrice = (movieId, ticketPriceHuf) => fetch(`${baseUrl}/movie-prices/${movieId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ ticketPriceHuf }),
+  });
+  assert.equal((await setPrice('movie-001', 3200)).status, 200);
+  assert.equal((await setPrice('movie-001', 0)).status, 400);
+  assert.equal((await setPrice('missing', 3200)).status, 404);
+  assert.deepEqual(await (await fetch(`${baseUrl}/movie-prices/movie-002`)).json(), {
+    ticketPriceHuf: 2500,
+  });
+
+  const stalePrice = await postJson(`${baseUrl}/payments`, {
+    movieId: 'movie-001',
+    seatIds: ['A1', 'A2'],
+    customerEmail: 'test@example.com',
+    expectedTicketPriceHuf: 2500,
+  });
+  assert.equal(stalePrice.status, 409);
+  assert.equal((await stalePrice.json()).code, 'PRICE_CHANGED');
+
+  const response = await postJson(`${baseUrl}/payments`, {
+    movieId: 'movie-001',
+    seatIds: ['A1', 'A2'],
+    customerEmail: 'test@example.com',
+    expectedTicketPriceHuf: 3200,
+  });
+  assert.equal(response.status, 201);
+  assert.equal(startPayload.total, 6400);
+  assert.equal((await response.json()).total, 6400);
+  const state = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
+  assert.equal(state.movies.find((movie) => movie.id === 'movie-001').ticketPriceHuf, 3200);
+  assert.equal(state.settings.ticketPriceHuf, 2500);
+});
+
+test('seat blocks prevent new claims and preserve existing reservations and payments', async (t) => {
+  let orderRef;
+  const { baseUrl, databasePath, adminCookie } = await startTestServer(t, {
+    merchant,
+    secretKey,
+    fetchImpl: async (url, options) => {
+      if (url.endsWith('/start')) {
+        orderRef = JSON.parse(options.body).orderRef;
+        return signedResponse({
+          transactionId: 900001234,
+          paymentUrl: 'https://sb-checkout.simplepay.hu/pay/demo',
+        });
+      }
+      return signedResponse({ transactions: [{
+        merchant, orderRef, transactionId: 900001234, total: 2500, status: 'FINISHED',
+      }] });
+    },
+  });
+  const setBlock = (movieId, seatId, blocked) =>
+    postJson(`${baseUrl}/seat-blocks`, { movieId, seatId, blocked }, adminCookie);
+  const reserve = (movieId, seatId) =>
+    postJson(`${baseUrl}/seat-actions`, { movieId, seatIds: [seatId], action: 'reserve' });
+  const pay = (movieId, seatId) =>
+    postJson(`${baseUrl}/payments`, { movieId, seatIds: [seatId], customerEmail: 'test@example.com' });
+
+  assert.equal((await setBlock('movie-001', 'A1', true)).status, 200);
+  assert.equal((await reserve('movie-001', 'A1')).status, 409);
+  assert.equal((await pay('movie-001', 'A1')).status, 409);
+  assert.equal((await reserve('movie-002', 'A1')).status, 201);
+  assert.equal((await setBlock('movie-001', 'A1', false)).status, 200);
+  assert.equal((await reserve('movie-001', 'A1')).status, 201);
+  assert.equal((await setBlock('movie-001', 'A1', true)).status, 200);
+  assert.equal((await setBlock('movie-001', 'A1', false)).status, 200);
+
+  const started = await pay('movie-001', 'A2');
+  assert.equal(started.status, 201);
+  const payment = await started.json();
+  assert.equal((await setBlock('movie-001', 'A2', true)).status, 200);
+  const status = await fetch(`${baseUrl}/payments/${encodeURIComponent(payment.orderRef)}/status`);
+  assert.equal((await status.json()).status, 'paid');
+  assert.equal((await setBlock('movie-001', 'A2', false)).status, 200);
+  assert.equal((await reserve('movie-001', 'A2')).status, 409);
+
+  const state = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
+  const movieSeats = state.seats.filter((seat) => seat.movieId === 'movie-001');
+  assert.equal(movieSeats.find((seat) => seat.seatId === 'A1').status, 'reserved');
+  assert.equal(movieSeats.find((seat) => seat.seatId === 'A2').status, 'sold');
+  assert.equal(movieSeats.find((seat) => seat.seatId === 'A2').blocked, false);
+  assert.equal((await setBlock('movie-001', 'Z1', true)).status, 400);
+  assert.equal((await setBlock('missing', 'A1', true)).status, 404);
+});
 
 test('seat reservations persist and reject a second claim', async (t) => {
   const { baseUrl, databasePath } = await startTestServer(t);
@@ -126,7 +465,7 @@ test('SimplePay start and query use the configured price and only sell verified 
       ],
     });
   };
-  const { baseUrl, databasePath } = await startTestServer(t, {
+  const { baseUrl, databasePath, adminCookie } = await startTestServer(t, {
     merchant,
     secretKey,
     fetchImpl,
@@ -137,7 +476,7 @@ test('SimplePay start and query use the configured price and only sell verified 
 
   const priceResponse = await fetch(`${baseUrl}/settings/ticket-price`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
     body: JSON.stringify({ ticketPriceHuf: 3000 }),
   });
   assert.deepEqual(await priceResponse.json(), { ticketPriceHuf: 3000 });

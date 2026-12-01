@@ -19,6 +19,30 @@ npm.cmd run api
 A sandbox fizetőoldal címe `sb-checkout.simplepay.hu` is lehet; a szerver csak HTTPS-en és
 az engedélyezett SimplePay sandbox domainekre irányít át.
 
+## Admin és alkalmazotti bejelentkezés
+
+Első használatkor állítsd le az API-t (`Ctrl+C`), majd ugyanebben a projektmappában futtasd:
+
+```powershell
+npm.cmd run setup-admin -- FELHASZNALONEV
+```
+
+Add meg egy meglévő aktív admin felhasználónevét. Ha még nincs aktív adminfiók, a parancs
+létrehozza az elsőt a megadott névvel. A jelszót kétszer, a terminálban kell megadni;
+nem látható gépelés közben. Legalább 12 karakteres legyen. Ezután indítsd újra az API-t
+az eredeti, SimplePay-kulccsal beállított terminálban (`npm.cmd run api`).
+Ne futtasd a jelszóbeállítást működő API mellett, mert az adatbázis memóriában is létezik.
+
+Az adminoldalon az új és a régi fiókokhoz a **Jelszó** gombbal külön jelszót kell beállítani,
+mielőtt bejelentkezhetnek. A pénztáros az alkalmazotti oldalra léphet be, az adminisztrátor
+mindkettőre. Az inaktiválás és a jelszócsere megszünteti az érintett fiók munkameneteit.
+Az API újraindítása vagy 8 óra elteltével újra be kell jelentkezni.
+A jelszavak scrypt-tel hash-elve tárolódnak, nem olvasható formában.
+
+Ez továbbra is helyi demó: a localhoston HTTP-t használ, a munkamenetek memóriában vannak,
+és nem alkalmas nyilvános vagy éles üzemre. Az admin- és fiókkezelő API-k szerepkört
+ellenőriznek; az alkalmazotti funkciókat még külön kell megvalósítani.
+
 Az API a SimplePay sandboxot használja, és az alábbi végpontokat biztosítja:
 
 - `GET http://localhost:3000/movies`
@@ -28,8 +52,25 @@ Az API a SimplePay sandboxot használja, és az alábbi végpontokat biztosítja
 - `GET http://localhost:3000/payments/{orderRef}/status` verifies the result with SimplePay
 - `POST http://localhost:3000/simplepay/ipn` receives signed payment notifications
 - `GET http://localhost:3000/settings` and `PUT http://localhost:3000/settings/ticket-price` manage the HUF seat price
+- `GET` / `PUT http://localhost:3000/movie-prices/{movieId}` get or change a movie's ticket price
+- `POST http://localhost:3000/seat-blocks` sets `{ "movieId": "movie-001", "seatId": "A1", "blocked": true }` (or `false` to unblock)
+- `GET http://localhost:3000/admin/bookings` lists reservations and payment attempts with their stored status, without payment or customer details
+- `GET` / `POST http://localhost:3000/admin/accounts` lists and creates accounts (`name`, `username`, `role`: `admin` or `cashier`)
+- `PUT http://localhost:3000/admin/accounts/{id}` updates the name, username and role; `PATCH http://localhost:3000/admin/accounts/{id}/active` sets `{ "active": false }` or `{ "active": true }`
+- `PUT http://localhost:3000/admin/accounts/{id}/password` sets an account password
+- `POST http://localhost:3000/auth/login`, `GET /auth/session` and `POST /auth/logout` manage local sessions
 
-The default price is 2500 HUF per seat and can be changed on the `/admin` page. The server calculates the total; it does not trust a price sent by the browser. Seats are marked as sold only after SimplePay confirms `FINISHED`. A SimplePay return to localhost is checked through its query API; to receive IPNs during local development, expose the API through a public HTTPS tunnel and configure that URL in the SimplePay sandbox account.
+A felhasználónevek az inaktív fiókok között is egyediek, kis- és nagybetűtől függetlenül.
+Az inaktiválás visszavonható.
+
+Az adminoldali foglaláslista a meglévő foglalásokat és fizetési kísérleteket mutatja;
+a sikeres vásárlás nem szerepel kétszer. A lista frissítőgombja újra lekéri a tárolt
+állapotokat, de önmagában nem kérdez le új állapotot a SimplePaytől. A lista az
+azonosítót, filmet, székeket és állapotot mutatja; filmcímre és állapotra is szűrhető.
+A modell nem tárol külön előadást,
+helyszínt, termet vagy előadási időpontot.
+
+The default price is 2500 HUF per seat. On `/admin`, select a movie to set its price and block or unblock seats for both reservations and purchases. The default price still applies to movies without an individual price. Blocking a seat does not alter an existing reservation, sale, or pending payment; unblocking it does not make an occupied seat available. The server calculates the total; it does not trust a price sent by the browser. Seats are marked as sold only after SimplePay confirms `FINISHED`. A SimplePay return to localhost is checked through its query API; to receive IPNs during local development, expose the API through a public HTTPS tunnel and configure that URL in the SimplePay sandbox account.
 
 Az új vásárlások egylépcsős fizetésként indulnak (`twoStep: false`). A visszatérés után az
 oldal rövid ideig ismételten ellenőrzi a végleges állapotot, amely kézzel is frissíthető.
@@ -39,7 +80,7 @@ A `NOTAUTHORIZED` státusz sikertelen fizetést jelent: a székek ismét elérhe
 sandbox fizetéshez a SimplePay fizetőoldalán válassz sikeres tranzakcióhoz való tesztkártyát;
 valódi bankkártyaadatokat ne használj. [SimplePay tesztkártyák](https://docs.simplepay.hu/hu/developer-tools/testing/test-card-numbers/).
 
-The admin page is not authenticated and is for local demonstration only. If an older JSON Server is already running on port 3000, stop it with Ctrl+C before starting this API.
+If an older JSON Server is already running on port 3000, stop it with Ctrl+C before starting this API.
 
 SimplePay's official developer documentation: [SimplePay developer portal](https://docs.simplepay.hu/hu/).
 

@@ -1,38 +1,31 @@
-<div class="container">
+<div class="container admin-page">
   <header class="header">
     <h1>Admin felület</h1>
     <p>Mozi beállításai</p>
   </header>
 
   <main class="content admin-content">
-    <a class="back-link" routerLink="/homepage">Vissza a főoldalra</a>
+    <a class="book-btn home-link" routerLink="/homepage">Vissza a főoldalra</a>
+    <app-logout />
 
-    <section class="admin-panel" aria-labelledby="ticket-price-title">
-      <h2 id="ticket-price-title">Jegyár</h2>
-      <p class="admin-description">Az ár minden film minden ülőhelyére érvényes.</p>
+    <section class="admin-panel" aria-labelledby="admin-title">
+      <h2 id="admin-title">Filmek kezelése</h2>
+      <label class="movie-field">
+        Válassz filmet
+        <select
+          [value]="selectedMovieId()"
+          [disabled]="isLoading() || isSaving() || isUpdatingSeat()"
+          (change)="selectMovie($event)"
+        >
+          <option value="">Válassz egy filmet</option>
+          @for (movie of movies(); track movie.id) {
+            <option [value]="movie.id">{{ movie.title }}</option>
+          }
+        </select>
+      </label>
 
-      @if (isLoading()) {
-        <p aria-live="polite">Beállítások betöltése…</p>
-      } @else {
-        <label class="price-field">
-          Jegyár ülőhelyenként
-          <span class="price-input">
-            <input
-              type="number"
-              min="1"
-              max="1000000"
-              step="1"
-              [value]="priceInput()"
-              [disabled]="isSaving()"
-              (input)="updatePriceInput($event)"
-            />
-            <span>Ft</span>
-          </span>
-        </label>
-
-        <button class="book-btn" type="button" [disabled]="isSaving()" (click)="savePrice()">
-          {{ isSaving() ? 'Mentés…' : 'Jegyár mentése' }}
-        </button>
+      @if (isLoading() || isLoadingDetails()) {
+        <p aria-live="polite">Adatok betöltése…</p>
       }
 
       @if (errorMessage()) {
@@ -42,9 +35,134 @@
         <p class="admin-message admin-success" role="status">{{ successMessage() }}</p>
       }
 
-      <p class="admin-warning">
-        Demóalkalmazás: az adminoldal jelenleg nincs bejelentkezéssel védve.
+      @if (ticketPriceHuf() !== null) {
+        <section class="admin-section" aria-labelledby="ticket-price-title">
+          <h2 id="ticket-price-title">Jegyár</h2>
+          <p class="admin-description">Az ár a kiválasztott film minden ülőhelyére érvényes.</p>
+          <label class="price-field">
+            Jegyár ülőhelyenként
+            <span class="price-input">
+              <input
+                type="number"
+                min="1"
+                max="1000000"
+                step="1"
+                [value]="priceInput()"
+                [disabled]="isSaving() || isUpdatingSeat()"
+                (input)="updatePriceInput($event)"
+              />
+              <span>Ft</span>
+            </span>
+          </label>
+          <button
+            class="book-btn"
+            type="button"
+            [disabled]="isSaving() || isUpdatingSeat()"
+            (click)="savePrice()"
+          >
+            {{ isSaving() ? 'Mentés…' : 'Jegyár mentése' }}
+          </button>
+        </section>
+
+        <section class="admin-section" aria-labelledby="seat-block-title">
+          <h2 id="seat-block-title">Ülőhelyek letiltása</h2>
+          <p class="admin-description">
+            Kattints egy székre a letiltáshoz vagy a feloldáshoz. A már meglévő foglalások és
+            vásárlások nem változnak.
+          </p>
+          <div class="admin-seat-map">
+            <div class="admin-seat-grid">
+              @for (row of rows; track row.label) {
+                <div class="admin-seat-row">
+                  <span>{{ row.label }}</span>
+                  @for (seatNumber of row.seatNumbers; track seatNumber) {
+                    @let seatId = row.label + seatNumber;
+                    <button
+                      type="button"
+                      class="admin-seat"
+                      [class.admin-seat-occupied]="seats()[seatId].status !== 'available'"
+                      [class.admin-seat-blocked]="seats()[seatId].blocked"
+                      [disabled]="isSaving() || isUpdatingSeat()"
+                      [attr.aria-label]="seatLabel(seatId)"
+                      [attr.aria-pressed]="!!seats()[seatId].blocked"
+                      [title]="seatLabel(seatId)"
+                      (click)="toggleSeatBlock(seatId)"
+                    >{{ seatNumber }}</button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+          <p class="admin-description admin-legend">
+            Alap: szabad · Szürke: foglalt / eladott · Piros: letiltott
+          </p>
+        </section>
+      }
+
+    </section>
+
+    <app-accounts />
+
+    <section class="admin-panel bookings-panel" aria-labelledby="bookings-title">
+      <h2 id="bookings-title">Foglalások és vásárlások</h2>
+      <p class="admin-description">
+        A lista a fizetési kísérleteket is tartalmazza.
       </p>
+      <button class="book-btn" type="button" [disabled]="isLoadingBookings()" (click)="loadBookings()">
+        Lista frissítése
+      </button>
+      <div class="booking-filters">
+        <label>
+          Film keresése
+          <input
+            type="search"
+            placeholder="Film címe"
+            [value]="bookingMovieSearch()"
+            (input)="updateBookingMovieSearch($event)"
+          />
+        </label>
+        <label>
+          Állapot
+          <select [value]="bookingStatusFilter()" (change)="updateBookingStatusFilter($event)">
+            <option value="">Összes állapot</option>
+            @for (status of bookingStatusOptions(); track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      @if (isLoadingBookings()) {
+        <p role="status">Foglalások betöltése…</p>
+      } @else if (bookingsError()) {
+        <p class="admin-error" role="alert">{{ bookingsError() }}</p>
+      } @else if (bookings().length === 0) {
+        <p>Nincs rögzített foglalás vagy vásárlás.</p>
+      } @else if (filteredBookings().length === 0) {
+        <p role="status">Nincs a keresésnek megfelelő foglalás vagy vásárlás.</p>
+      } @else {
+        <div class="bookings-table-wrapper" tabindex="0" role="region" aria-label="Foglalások és vásárlások táblázata">
+          <table class="bookings-table">
+            <thead>
+              <tr>
+                <th scope="col">Azonosító</th>
+                <th scope="col">Előadás (film)</th>
+                <th scope="col">Székek</th>
+                <th scope="col">Állapot</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (booking of filteredBookings(); track booking.type + ':' + booking.id) {
+                <tr>
+                  <td>{{ booking.id }}</td>
+                  <td>{{ booking.movieTitle ?? booking.movieId }}</td>
+                  <td>{{ booking.seatIds.join(', ') }}</td>
+                  <td>{{ booking.type === 'reserve' ? 'Foglalás' : 'Vásárlás' }}: {{ bookingStatus(booking.status) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     </section>
   </main>
 </div>

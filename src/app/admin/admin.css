@@ -1,21 +1,15 @@
+.admin-page {
+  height: auto;
+  min-height: 100vh;
+}
+
 .admin-content {
   align-items: center;
-}
-
-.back-link {
-  align-self: flex-start;
-  margin-bottom: 1rem;
-  color: var(--gold);
-  text-decoration: none;
-}
-
-.back-link:hover,
-.back-link:focus-visible {
-  text-decoration: underline;
+  padding-bottom: 2rem;
 }
 
 .admin-panel {
-  width: min(100%, 34rem);
+  width: min(100%, 56rem);
   padding: 1.5rem;
   border: 1px solid var(--bronze);
   border-radius: 8px;
@@ -28,9 +22,150 @@
   font-family: "Cinzel", "Times New Roman", serif;
 }
 
+.bookings-panel {
+  margin-top: 1.5rem;
+}
+
+.booking-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.booking-filters label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.booking-filters input,
+.booking-filters select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  color: var(--text);
+  background: #242020;
+  font: inherit;
+}
+
+.booking-filters input:focus-visible,
+.booking-filters select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.bookings-table-wrapper {
+  max-width: 100%;
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.bookings-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.bookings-table th,
+.bookings-table td {
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--bronze);
+  vertical-align: top;
+}
+
+.bookings-table th {
+  color: var(--gold);
+}
+
+.bookings-table td:first-child {
+  overflow-wrap: anywhere;
+}
+
 .admin-description,
 .admin-warning {
   color: var(--muted);
+}
+
+.movie-field {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.movie-field select {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  color: var(--text);
+  background: #242020;
+  font: inherit;
+}
+
+.movie-field select:focus-visible,
+.admin-seat:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.admin-section {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--bronze);
+}
+
+.admin-seat-map {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.25rem;
+}
+
+.admin-seat-grid {
+  display: grid;
+  width: max-content;
+  gap: 0.4rem;
+  margin: 0 auto;
+}
+
+.admin-seat-row {
+  display: grid;
+  grid-template-columns: 1.5rem repeat(10, 2.3rem);
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--gold);
+  text-align: center;
+}
+
+.admin-seat {
+  width: 2.3rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--bronze);
+  border-radius: 0.4rem;
+  color: var(--text);
+  background: #242020;
+  cursor: pointer;
+}
+
+.admin-seat-occupied {
+  color: #fff;
+  background: #575251;
+}
+
+.admin-seat-blocked {
+  border-color: #e05b61;
+  color: #fff;
+  background: #a92830;
+}
+
+.admin-seat:disabled {
+  cursor: wait;
+}
+
+.admin-legend {
+  text-align: center;
+  font-size: 0.9rem;
 }
 
 .price-field {
