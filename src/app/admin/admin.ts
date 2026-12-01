@@ -100,6 +100,7 @@ export class Admin implements OnInit {
   bookingStatus(status: string): string {
     const labels: Record<string, string> = {
       reserved: 'Foglalt',
+      issued: 'Jegy kiadva',
       sold: 'Megvásárolt',
       starting: 'Fizetés indítása',
       pending: 'Fizetés folyamatban',

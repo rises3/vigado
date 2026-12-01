@@ -1,10 +1,110 @@
-<div class="container">
+<div class="container seat-page">
   <header class="header">
-    <h1>Alkalmazotti felület</h1>
-    <p>A pénztárosi funkciók hamarosan elérhetők.</p>
+    <h1>Alkalmazotti pénztár</h1>
+    <p>Foglalások és helyszíni jegyeladás</p>
   </header>
-  <main class="content">
+  <main class="content seat-selection-content">
     <a class="book-btn home-link" routerLink="/homepage">Vissza a főoldalra</a>
     <app-logout />
+    <div class="booking-panel cashier-panel">
+      <label class="cashier-field">
+        Film
+        <select [value]="selectedMovieId()" [disabled]="loadingMovies() || submitting()" (change)="selectMovie($event)">
+          <option value="">Válassz filmet</option>
+          @for (movie of movies(); track movie.id) {
+            <option [value]="movie.id">{{ movie.title }}</option>
+          }
+        </select>
+      </label>
+
+      @if (loadingMovies() || loadingDetails()) {
+        <p role="status">Adatok betöltése…</p>
+      }
+      @if (moviesError()) {
+        <p class="seat-error" role="alert">{{ moviesError() }}</p>
+        <button class="book-btn" type="button" (click)="loadMovies()">Filmek újratöltése</button>
+      }
+      @if (detailsError()) {
+        <p class="seat-error" role="alert">{{ detailsError() }}</p>
+        <button class="book-btn" type="button" [disabled]="submitting()" (click)="loadDetails()">Adatok újratöltése</button>
+      }
+      @if (actionError()) {
+        <p class="seat-error" role="alert">{{ actionError() }}</p>
+      }
+      @if (success()) {
+        <p class="seat-message seat-success" role="status">{{ success() }}</p>
+      }
+
+      @if (ticketPriceHuf() !== null && !loadingDetails()) {
+        <section class="seat-selection" aria-label="Ülőhelyek">
+          <div class="cinema-screen">Vászon</div>
+          <div class="seat-map">
+            <div class="seat-grid">
+              @for (row of rows; track row.label) {
+                <div class="seat-row">
+                  <span class="seat-row-label">{{ row.label }}</span>
+                  @for (number of row.seatNumbers; track number) {
+                    @let id = row.label + number;
+                    <button class="seat" type="button"
+                      [class.seat-selected]="selectedSeats().has(id)"
+                      [class.seat-unavailable]="!isAvailable(id)"
+                      [disabled]="!isAvailable(id) || submitting()"
+                      [attr.aria-label]="id + (isAvailable(id) ? ': szabad' : ': nem választható')"
+                      [attr.aria-pressed]="selectedSeats().has(id)"
+                      (click)="toggleSeat(id)">{{ number }}</button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+          <div class="seat-legend">
+            <span><span class="legend-seat"></span>Szabad</span>
+            <span><span class="legend-seat legend-seat-selected"></span>Kiválasztva</span>
+            <span><span class="legend-seat legend-seat-unavailable"></span>Nem választható</span>
+          </div>
+        </section>
+        <div class="ticket-price-summary">
+          <p>Jegyár: {{ formatPrice(ticketPriceHuf() ?? 0) }} Ft / szék</p>
+          <p>Végösszeg: {{ formatPrice(total()) }} Ft</p>
+        </div>
+        <p>Kiválasztott székek: {{ selectedSeatLabel() }}</p>
+        <p class="cashier-description">Az eladás rögzítése a helyszíni fizetés megtörténtét jelenti.</p>
+        <div class="seat-actions">
+          <button class="book-btn" type="button" [disabled]="submitting() || !selectedSeats().size" (click)="submit('reserve')">
+            Helyszíni foglalás
+          </button>
+          <button class="book-btn" type="button" [disabled]="submitting() || !selectedSeats().size" (click)="submit('purchase')">
+            Jegyeladás rögzítése
+          </button>
+        </div>
+        <section class="reservation-section" aria-labelledby="reservation-title">
+          <h2 id="reservation-title">Jegykiadás foglaláshoz</h2>
+          <label class="cashier-field">
+            Foglalás
+            <select [value]="selectedReservationId()" [disabled]="submitting() || !reservations().length" (change)="selectReservation($event)">
+              <option value="">Válassz foglalást</option>
+              @for (reservation of reservations(); track reservation.id) {
+                <option [value]="reservation.id">{{ reservation.id }} — {{ reservation.seatIds.join(', ') }}</option>
+              }
+            </select>
+          </label>
+          @if (!reservations().length) {
+            <p>Nincs kiadható foglalás ehhez a filmhez.</p>
+          }
+          @if (selectedReservation(); as reservation) {
+            <p>Székek: {{ reservation.seatIds.join(', ') }}</p>
+            <p>Jegyár: {{ formatPrice(reservation.ticketPriceHuf) }} Ft / szék
+              ({{ reservation.priceLocked ? 'foglaláskori ár' : 'aktuális ár, régi foglalás' }})</p>
+            <p>Végösszeg: {{ formatPrice(reservation.total) }} Ft</p>
+            <button class="book-btn" type="button" [disabled]="submitting()" (click)="issue()">
+              A teljes foglalás jegyeinek kiadása
+            </button>
+          }
+        </section>
+        <button class="book-btn refresh-button" type="button" [disabled]="submitting()" (click)="loadDetails()">
+          Székek és foglalások frissítése
+        </button>
+      }
+    </div>
   </main>
 </div>

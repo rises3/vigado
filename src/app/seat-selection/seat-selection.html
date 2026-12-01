@@ -115,7 +115,7 @@
         <button
           class="book-btn"
           type="button"
-          [disabled]="isLoading() || !!loadError() || isSubmitting() || selectedSeatCount() === 0"
+          [disabled]="isLoading() || !!loadError() || !!settingsError() || !ticketPriceHuf() || isSubmitting() || selectedSeatCount() === 0"
           (click)="submitReservation()"
         >
           Foglalás

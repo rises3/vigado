@@ -121,6 +121,52 @@ function createApi(
       .sort((left, right) => left.seatId.localeCompare(right.seatId, undefined, { numeric: true }));
   }
 
+  function validSeatSelection(seatIds) {
+    return Array.isArray(seatIds) &&
+      seatIds.length > 0 &&
+      seatIds.length <= validSeatIds.size &&
+      seatIds.every((seatId) => typeof seatId === 'string' && validSeatIds.has(seatId)) &&
+      new Set(seatIds).size === seatIds.length;
+  }
+
+  function getReservationPrice(reservation, movie) {
+    if (reservation.ticketPriceHuf === undefined) {
+      return { priceLocked: false, ticketPriceHuf: getTicketPrice(movie) };
+    }
+    if (!Number.isSafeInteger(reservation.ticketPriceHuf) || reservation.ticketPriceHuf < 1 || reservation.ticketPriceHuf > 1000000) {
+      throw new Error('Stored reservation price is invalid.');
+    }
+    return { priceLocked: true, ticketPriceHuf: reservation.ticketPriceHuf };
+  }
+
+  function createSeatTransaction(movieId, seatIds, action, channel, ticketPriceHuf, operatorId) {
+    const state = db.getState();
+    const transaction = {
+      id: randomUUID(),
+      movieId,
+      seatIds,
+      action,
+      status: action === 'reserve' ? 'reserved' : 'sold',
+      ...(channel ? { channel } : {}),
+      ...(operatorId ? { operatorId } : {}),
+      ticketPriceHuf,
+      total: ticketPriceHuf * seatIds.length,
+      createdAt: new Date().toISOString(),
+    };
+    state.seats = state.seats.map((seat) =>
+      seat.movieId === movieId && seatIds.includes(seat.seatId)
+        ? {
+            ...seat,
+            status: transaction.status,
+            ...(action === 'reserve' ? { reservationId: transaction.id } : {}),
+          }
+        : seat,
+    );
+    state.seatActions.push(transaction);
+    db.write();
+    return { transaction, seats: state.seats.filter((seat) => seat.movieId === movieId) };
+  }
+
   function releaseOrderSeats(state, order) {
     state.seats = state.seats.map((seat) => {
       if (seat.paymentOrderRef !== order.orderRef) {
@@ -370,6 +416,18 @@ function createApi(
     next();
   }
 
+  function requireEmployee(req, res, next) {
+    res.set('Cache-Control', 'no-store');
+    const account = getSession(req);
+    if (!account) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    if (!['admin', 'cashier'].includes(account.role)) {
+      return res.status(403).json({ error: 'Employee access required.' });
+    }
+    next();
+  }
+
   function invalidateSessions(accountId) {
     for (const [token, session] of sessions) {
       if (session.accountId === accountId) {
@@ -429,6 +487,7 @@ function createApi(
   });
 
   app.use('/admin', requireAdmin);
+  app.use('/employee', requireEmployee);
   app.use('/seat-blocks', requireAdmin);
   app.use('/movie-prices', (req, res, next) => req.method === 'GET' ? next() : requireAdmin(req, res, next));
   app.use('/settings', (req, res, next) => req.method === 'GET' ? next() : requireAdmin(req, res, next));
@@ -667,8 +726,134 @@ function createApi(
     ));
   });
 
+  app.get('/employee/reservations', (req, res) => {
+    const movieId = req.query.movieId;
+    const movie = typeof movieId === 'string' && db.get('movies').find({ id: movieId }).value();
+    if (!movie) {
+      return res.status(404).json({ error: 'Movie not found.' });
+    }
+    try {
+      const reservations = db.get('seatActions').value()
+        .filter((item) => item.movieId === movieId && item.action === 'reserve' && item.status === 'reserved')
+        .map((item) => {
+          if (!validSeatSelection(item.seatIds)) throw new Error('Stored reservation seats are invalid.');
+          const { priceLocked, ticketPriceHuf } = getReservationPrice(item, movie);
+          return {
+            id: item.id,
+            seatIds: item.seatIds,
+            ticketPriceHuf,
+            total: ticketPriceHuf * item.seatIds.length,
+            priceLocked,
+          };
+        });
+      res.json(reservations);
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/employee/seat-actions', async (req, res) => {
+    const { movieId, seatIds, action, expectedTicketPriceHuf } = req.body || {};
+    if (typeof movieId !== 'string' || !validSeatSelection(seatIds) || !['reserve', 'purchase'].includes(action)) {
+      return res.status(400).json({ error: 'A movie, valid seat IDs and a valid action are required.' });
+    }
+    const movie = db.get('movies').find({ id: movieId }).value();
+    if (!movie) {
+      return res.status(404).json({ error: 'Movie not found.' });
+    }
+    if (!Number.isSafeInteger(expectedTicketPriceHuf) || expectedTicketPriceHuf < 1) {
+      return res.status(400).json({ error: 'expectedTicketPriceHuf is required.' });
+    }
+    await reconcileExpiredPayments();
+    let ticketPriceHuf;
+    try {
+      ticketPriceHuf = getTicketPrice(movie);
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    if (ticketPriceHuf !== expectedTicketPriceHuf) {
+      return res.status(409).json({ error: 'Ticket price changed.', code: 'PRICE_CHANGED' });
+    }
+    const seats = new Map(getSeatsForMovie(movieId).map((seat) => [seat.seatId, seat]));
+    const unavailableSeatIds = seatIds.filter((id) =>
+      seats.get(id)?.status !== 'available' || seats.get(id)?.blocked === true,
+    );
+    if (unavailableSeatIds.length) {
+      return res.status(409).json({ error: 'Seats are no longer available.', unavailableSeatIds });
+    }
+    const account = getSession(req);
+    if (!account || !['admin', 'cashier'].includes(account.role)) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    res.status(201).json(createSeatTransaction(movieId, seatIds, action, 'cashier', ticketPriceHuf, account.id));
+  });
+
+  app.post('/employee/reservations/:id/issue', (req, res) => {
+    const state = db.getState();
+    const reservation = state.seatActions.find((item) => item.id === req.params.id && item.action === 'reserve');
+    if (!reservation) {
+      return res.status(404).json({ error: 'Reservation not found.' });
+    }
+    if (reservation.status !== 'reserved' || !validSeatSelection(reservation.seatIds)) {
+      return res.status(409).json({ error: 'Reservation is no longer valid.', code: 'RESERVATION_CHANGED' });
+    }
+    const movie = state.movies.find((item) => item.id === reservation.movieId);
+    if (!movie) {
+      return res.status(404).json({ error: 'Movie not found.' });
+    }
+    if (!Number.isSafeInteger(req.body?.expectedTicketPriceHuf) || req.body.expectedTicketPriceHuf < 1) {
+      return res.status(400).json({ error: 'expectedTicketPriceHuf is required.' });
+    }
+    let ticketPriceHuf;
+    try {
+      ticketPriceHuf = getReservationPrice(reservation, movie).ticketPriceHuf;
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    if (ticketPriceHuf !== req.body.expectedTicketPriceHuf) {
+      return res.status(409).json({ error: 'Ticket price changed.', code: 'PRICE_CHANGED' });
+    }
+    const movieSeats = new Map(state.seats.filter((seat) => seat.movieId === reservation.movieId)
+      .map((seat) => [seat.seatId, seat]));
+    const conflicts = reservation.seatIds.filter((seatId) => {
+      const seat = movieSeats.get(seatId);
+      return !seat || seat.status !== 'reserved' ||
+        (seat.reservationId !== undefined && seat.reservationId !== reservation.id) ||
+        state.seatActions.some((other) =>
+          other.id !== reservation.id && other.action === 'reserve' && other.status === 'reserved' &&
+          other.movieId === reservation.movieId && Array.isArray(other.seatIds) && other.seatIds.includes(seatId),
+        );
+    });
+    if (conflicts.length) {
+      return res.status(409).json({ error: 'Reservation seats cannot be verified.', code: 'RESERVATION_CHANGED' });
+    }
+    const sale = {
+      id: randomUUID(),
+      movieId: reservation.movieId,
+      seatIds: [...reservation.seatIds],
+      action: 'purchase',
+      status: 'sold',
+      channel: 'cashier',
+      operatorId: getSession(req).id,
+      reservationId: reservation.id,
+      ticketPriceHuf,
+      total: ticketPriceHuf * reservation.seatIds.length,
+      createdAt: new Date().toISOString(),
+    };
+    reservation.status = 'issued';
+    reservation.issuedSaleId = sale.id;
+    state.seats = state.seats.map((seat) => {
+      if (seat.movieId !== reservation.movieId || !reservation.seatIds.includes(seat.seatId)) return seat;
+      const { reservationId, ...soldSeat } = seat;
+      return { ...soldSeat, status: 'sold' };
+    });
+    state.seatActions.push(sale);
+    db.write();
+    res.status(201).json({ transaction: sale, seats: state.seats.filter((seat) => seat.movieId === reservation.movieId) });
+  });
+
   app.post('/seat-actions', async (req, res) => {
-    const { movieId, seatIds, action, channel } = req.body || {};
+    const { movieId, seatIds, action, channel, expectedTicketPriceHuf } = req.body || {};
     if (typeof movieId !== 'string' || movieId.length === 0) {
       return res.status(400).json({ error: 'movieId is required.' });
     }
@@ -678,20 +863,29 @@ function createApi(
     if (channel !== undefined && channel !== 'online') {
       return res.status(400).json({ error: 'Unsupported recording channel.' });
     }
-    if (
-      !Array.isArray(seatIds) ||
-      seatIds.length === 0 ||
-      seatIds.length > validSeatIds.size ||
-      !seatIds.every((seatId) => typeof seatId === 'string' && validSeatIds.has(seatId)) ||
-      new Set(seatIds).size !== seatIds.length
-    ) {
+    if (!validSeatSelection(seatIds)) {
       return res.status(400).json({ error: 'seatIds must contain unique valid seat IDs.' });
     }
-    if (!db.get('movies').find({ id: movieId }).value()) {
+    const movie = db.get('movies').find({ id: movieId }).value();
+    if (!movie) {
       return res.status(404).json({ error: 'Movie not found.' });
     }
 
     await reconcileExpiredPayments();
+    let ticketPriceHuf;
+    try {
+      ticketPriceHuf = getTicketPrice(movie);
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    if (expectedTicketPriceHuf !== undefined) {
+      if (!Number.isSafeInteger(expectedTicketPriceHuf) || expectedTicketPriceHuf < 1) {
+        return res.status(400).json({ error: 'expectedTicketPriceHuf must be a positive whole number.' });
+      }
+      if (expectedTicketPriceHuf !== ticketPriceHuf) {
+        return res.status(409).json({ error: 'Ticket price changed.', code: 'PRICE_CHANGED' });
+      }
+    }
     const movieSeats = getSeatsForMovie(movieId);
     const seatsById = new Map(movieSeats.map((seat) => [seat.seatId, seat]));
     const unavailableSeatIds = seatIds.filter(
@@ -704,30 +898,7 @@ function createApi(
       });
     }
 
-    // Keep checking and writing synchronous so requests cannot claim the same seat concurrently.
-    const state = db.getState();
-    const updatedSeats = state.seats.map((seat) =>
-      seat.movieId === movieId && seatIds.includes(seat.seatId)
-        ? { ...seat, status: 'reserved' }
-        : seat,
-    );
-    const transaction = {
-      id: randomUUID(),
-      movieId,
-      seatIds,
-      action: 'reserve',
-      status: 'reserved',
-      ...(channel === 'online' ? { channel } : {}),
-      createdAt: new Date().toISOString(),
-    };
-    state.seats = updatedSeats;
-    state.seatActions.push(transaction);
-    db.write();
-
-    res.status(201).json({
-      transaction,
-      seats: updatedSeats.filter((seat) => seat.movieId === movieId),
-    });
+    res.status(201).json(createSeatTransaction(movieId, seatIds, 'reserve', channel, ticketPriceHuf));
   });
 
   app.post('/payments', async (req, res) => {

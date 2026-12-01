@@ -40,8 +40,25 @@ Az API újraindítása vagy 8 óra elteltével újra be kell jelentkezni.
 A jelszavak scrypt-tel hash-elve tárolódnak, nem olvasható formában.
 
 Ez továbbra is helyi demó: a localhoston HTTP-t használ, a munkamenetek memóriában vannak,
-és nem alkalmas nyilvános vagy éles üzemre. Az admin- és fiókkezelő API-k szerepkört
-ellenőriznek; az alkalmazotti funkciókat még külön kell megvalósítani.
+és nem alkalmas nyilvános vagy éles üzemre. Az admin- és pénztári API-k szerepkört
+ellenőriznek.
+
+## Pénztár
+
+Az alkalmazotti oldalon film és szabad székek választása után helyszíni foglalás vagy
+jegyeladás rögzíthető. Az eladás gomb a helyszíni fizetés megtörténtét rögzíti; nem
+kapcsolódik pénztárgéphez, bankkártyaterminálhoz vagy számlázóhoz. Meglévő online vagy
+helyszíni foglalás azonosítója alapján a teljes foglalás jegyei egyszerre kiadhatók.
+Az online foglalás visszaigazolása tartalmazza ezt az azonosítót.
+
+Az új foglalások a foglaláskori jegyárat őrzik; korábbi, ár nélkül tárolt foglalásnál
+a kiadáskori aktuális filmár érvényes. A pénztár a végösszeget minden művelet előtt mutatja,
+és árváltozás esetén új ellenőrzést kér. A korábban lefoglalt, később adminisztrátori
+tiltással ellátott szék jegye kiadható; új foglalás vagy eladás tiltott székre nem készülhet.
+Az online és pénztári műveletek ugyanazokat a filmenkénti székeket használják. A
+versenyhelyzeteket az egyetlen futó API-folyamat szerveroldalon ellenőrzi; ez nem
+több szerverpéldányos adatbázis-megoldás. Külön helyszínek, termek és időpontos
+előadások továbbra nincsenek.
 
 Az API a SimplePay sandboxot használja, és az alábbi végpontokat biztosítja:
 
@@ -59,18 +76,23 @@ Az API a SimplePay sandboxot használja, és az alábbi végpontokat biztosítja
 - `PUT http://localhost:3000/admin/accounts/{id}` updates the name, username and role; `PATCH http://localhost:3000/admin/accounts/{id}/active` sets `{ "active": false }` or `{ "active": true }`
 - `PUT http://localhost:3000/admin/accounts/{id}/password` sets an account password
 - `POST http://localhost:3000/auth/login`, `GET /auth/session` and `POST /auth/logout` manage local sessions
+- `GET http://localhost:3000/employee/reservations?movieId=movie-001` lists active reservations for a movie
+- `POST http://localhost:3000/employee/seat-actions` records a cashier `reserve` or `purchase` with `movieId`, `seatIds`, and `expectedTicketPriceHuf`
+- `POST http://localhost:3000/employee/reservations/{id}/issue` issues all seats in a reservation with `expectedTicketPriceHuf`
 
 A felhasználónevek az inaktív fiókok között is egyediek, kis- és nagybetűtől függetlenül.
 Az inaktiválás visszavonható.
 
 Az adminoldali foglaláslista a meglévő foglalásokat és fizetési kísérleteket mutatja;
-a sikeres vásárlás nem szerepel kétszer. A lista frissítőgombja újra lekéri a tárolt
+a sikeres online vásárlás nem szerepel kétszer; foglalásból történt jegykiadásnál
+az eredeti foglalás és a hozzá tartozó helyszíni eladás külön is látható.
+A lista frissítőgombja újra lekéri a tárolt
 állapotokat, de önmagában nem kérdez le új állapotot a SimplePaytől. A lista az
 azonosítót, filmet, székeket és állapotot mutatja; filmcímre és állapotra is szűrhető.
 A modell nem tárol külön előadást,
 helyszínt, termet vagy előadási időpontot.
 
-The default price is 2500 HUF per seat. On `/admin`, select a movie to set its price and block or unblock seats for both reservations and purchases. The default price still applies to movies without an individual price. Blocking a seat does not alter an existing reservation, sale, or pending payment; unblocking it does not make an occupied seat available. The server calculates the total; it does not trust a price sent by the browser. Seats are marked as sold only after SimplePay confirms `FINISHED`. A SimplePay return to localhost is checked through its query API; to receive IPNs during local development, expose the API through a public HTTPS tunnel and configure that URL in the SimplePay sandbox account.
+The default price is 2500 HUF per seat. On `/admin`, select a movie to set its price and block or unblock seats for both reservations and purchases. The default price still applies to movies without an individual price. Blocking a seat does not alter an existing reservation, sale, or pending payment; unblocking it does not make an occupied seat available. The server calculates the total; it does not trust a price sent by the browser. Online purchases are marked as sold only after SimplePay confirms `FINISHED`; cashier sales are recorded directly by an authenticated employee. A SimplePay return to localhost is checked through its query API; to receive IPNs during local development, expose the API through a public HTTPS tunnel and configure that URL in the SimplePay sandbox account.
 
 Az új vásárlások egylépcsős fizetésként indulnak (`twoStep: false`). A visszatérés után az
 oldal rövid ideig ismételten ellenőrzi a végleges állapotot, amely kézzel is frissíthető.

@@ -156,7 +156,7 @@
                   <td>{{ booking.id }}</td>
                   <td>{{ booking.movieTitle ?? booking.movieId }}</td>
                   <td>{{ booking.seatIds.join(', ') }}</td>
-                  <td>{{ booking.type === 'reserve' ? 'Foglalás' : 'Vásárlás' }}: {{ bookingStatus(booking.status) }}</td>
+                  <td>{{ booking.type === 'reserve' ? 'Foglalás' : 'Vásárlás' }}{{ booking.channel === 'cashier' ? ' (pénztár)' : '' }}: {{ bookingStatus(booking.status) }}</td>
                 </tr>
               }
             </tbody>

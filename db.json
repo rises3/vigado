@@ -816,13 +816,15 @@
       "id": "movie-002-E2",
       "movieId": "movie-002",
       "seatId": "E2",
-      "status": "available"
+      "status": "reserved",
+      "reservationId": "9c69e846-1a9e-46d0-9e10-ca61e7aadcf5"
     },
     {
       "id": "movie-002-E3",
       "movieId": "movie-002",
       "seatId": "E3",
-      "status": "available"
+      "status": "reserved",
+      "reservationId": "9c69e846-1a9e-46d0-9e10-ca61e7aadcf5"
     },
     {
       "id": "movie-002-E4",
@@ -852,13 +854,13 @@
       "id": "movie-002-E8",
       "movieId": "movie-002",
       "seatId": "E8",
-      "status": "available"
+      "status": "sold"
     },
     {
       "id": "movie-002-E9",
       "movieId": "movie-002",
       "seatId": "E9",
-      "status": "available"
+      "status": "sold"
     },
     {
       "id": "movie-002-E10",
@@ -912,13 +914,13 @@
       "id": "movie-002-F8",
       "movieId": "movie-002",
       "seatId": "F8",
-      "status": "available"
+      "status": "sold"
     },
     {
       "id": "movie-002-F9",
       "movieId": "movie-002",
       "seatId": "F9",
-      "status": "available"
+      "status": "sold"
     },
     {
       "id": "movie-002-F10",
@@ -954,7 +956,7 @@
       "id": "movie-002-G5",
       "movieId": "movie-002",
       "seatId": "G5",
-      "status": "reserved"
+      "status": "sold"
     },
     {
       "id": "movie-002-G6",
@@ -1014,7 +1016,7 @@
       "id": "movie-002-H5",
       "movieId": "movie-002",
       "seatId": "H5",
-      "status": "reserved"
+      "status": "sold"
     },
     {
       "id": "movie-002-H6",
@@ -3009,8 +3011,9 @@
         "G5"
       ],
       "action": "reserve",
-      "status": "reserved",
-      "createdAt": "2026-12-01T21:08:20.822Z"
+      "status": "issued",
+      "createdAt": "2026-12-01T21:08:20.822Z",
+      "issuedSaleId": "ac783335-941a-40ed-9d0b-5f604c26a817"
     },
     {
       "id": "40137854-2ece-4faa-a3a5-49ccca38a350",
@@ -3069,6 +3072,54 @@
       "status": "sold",
       "paymentOrderRef": "VIG-c0bed57d-330c-44e2-a68b-3e6d3f96bd49",
       "createdAt": "2026-12-01T22:02:37.386Z"
+    },
+    {
+      "id": "ac783335-941a-40ed-9d0b-5f604c26a817",
+      "movieId": "movie-002",
+      "seatIds": [
+        "H5",
+        "G5"
+      ],
+      "action": "purchase",
+      "status": "sold",
+      "channel": "cashier",
+      "operatorId": "9e839a36-810b-4926-93bb-594ca1f16ac3",
+      "reservationId": "d932e255-3e46-451a-a50c-e635ac4dd985",
+      "ticketPriceHuf": 1200,
+      "total": 2400,
+      "createdAt": "2026-12-01T23:12:18.762Z"
+    },
+    {
+      "id": "9c69e846-1a9e-46d0-9e10-ca61e7aadcf5",
+      "movieId": "movie-002",
+      "seatIds": [
+        "E2",
+        "E3"
+      ],
+      "action": "reserve",
+      "status": "reserved",
+      "channel": "cashier",
+      "operatorId": "9e839a36-810b-4926-93bb-594ca1f16ac3",
+      "ticketPriceHuf": 1200,
+      "total": 2400,
+      "createdAt": "2026-12-01T23:12:27.821Z"
+    },
+    {
+      "id": "ee0f8ee9-8d23-4356-97ae-26174d1f6f65",
+      "movieId": "movie-002",
+      "seatIds": [
+        "F8",
+        "E9",
+        "F9",
+        "E8"
+      ],
+      "action": "purchase",
+      "status": "sold",
+      "channel": "cashier",
+      "operatorId": "9e839a36-810b-4926-93bb-594ca1f16ac3",
+      "ticketPriceHuf": 1200,
+      "total": 4800,
+      "createdAt": "2026-12-01T23:12:33.491Z"
     }
   ],
   "settings": {

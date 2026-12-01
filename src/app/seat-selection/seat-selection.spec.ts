@@ -139,9 +139,10 @@ describe('SeatSelection', () => {
       seatIds: ['A1'],
       action: 'reserve',
       channel: 'online',
+      expectedTicketPriceHuf: 2500,
     });
     request.flush({
-      transaction: { action: 'reserve' },
+      transaction: { id: 'reservation-123', action: 'reserve' },
       seats: createSeats({ A1: 'reserved' }),
     });
     fixture.detectChanges();
@@ -152,6 +153,7 @@ describe('SeatSelection', () => {
     expect(reservedSeat.classList).not.toContain('seat-selected');
     const confirmation = fixture.nativeElement.querySelector('.seat-success[role="status"]');
     expect(confirmation.textContent).toContain('Sikeres foglalás: A1');
+    expect(confirmation.textContent).toContain('reservation-123');
   });
 
   it.each([

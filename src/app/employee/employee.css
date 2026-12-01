@@ -1,0 +1,47 @@
+.cashier-panel {
+  margin-top: 1.5rem;
+}
+
+.cashier-field {
+  display: grid;
+  width: 100%;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.cashier-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  color: var(--text);
+  background: #242020;
+  font: inherit;
+}
+
+.cashier-field select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.cashier-description {
+  color: var(--muted);
+  text-align: center;
+}
+
+.reservation-section {
+  width: 100%;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bronze);
+}
+
+.reservation-section h2 {
+  color: var(--gold);
+  font-family: "Cinzel", "Times New Roman", serif;
+}
+
+.refresh-button {
+  margin-top: 1.5rem;
+}

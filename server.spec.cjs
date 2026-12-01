@@ -25,6 +25,7 @@ function signedResponse(data) {
 }
 
 async function startTestServer(t, options = {}) {
+  const { seed = {}, ...apiOptions } = options;
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'vigado-api-'));
   const databasePath = path.join(directory, 'db.json');
   fs.writeFileSync(
@@ -40,10 +41,11 @@ async function startTestServer(t, options = {}) {
       paymentOrders: [],
       accounts: [{ id: 'bootstrap', name: 'Admin', username: 'admin', role: 'admin', active: true }],
       accountCredentials: [{ accountId: 'bootstrap', passwordHash: hashPassword(adminPassword) }],
+      ...seed,
     }),
   );
 
-  const server = createApi(databasePath, options).listen(0, '127.0.0.1');
+  const server = createApi(databasePath, apiOptions).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
   const baseUrl = `http://127.0.0.1:${address.port}`;
@@ -68,6 +70,146 @@ async function startTestServer(t, options = {}) {
     adminCookie,
   };
 }
+
+test('cashier and online requests compete atomically for the same seats', async (t) => {
+  const { baseUrl, adminCookie, databasePath } = await startTestServer(t);
+  const cashier = await (await postJson(`${baseUrl}/admin/accounts`, {
+    name: 'Cashier', username: 'cashier', role: 'cashier',
+  }, adminCookie)).json();
+  await fetch(`${baseUrl}/admin/accounts/${cashier.id}/password`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ password: 'cashier-password' }),
+  });
+  const login = await postJson(`${baseUrl}/auth/login`, {
+    username: 'cashier', password: 'cashier-password', area: 'employee',
+  });
+  const cashierCookie = login.headers.get('set-cookie').split(';')[0];
+  const payload = { movieId: 'movie-001', seatIds: ['A1', 'A2'], expectedTicketPriceHuf: 2500 };
+  assert.equal((await postJson(`${baseUrl}/employee/seat-actions`, { ...payload, action: 'purchase' })).status, 401);
+  assert.equal((await postJson(`${baseUrl}/employee/seat-actions`, {
+    ...payload, action: 'purchase', expectedTicketPriceHuf: 2499,
+  }, cashierCookie)).status, 409);
+
+  const results = await Promise.all([
+    postJson(`${baseUrl}/seat-actions`, { ...payload, action: 'reserve', channel: 'online' }),
+    postJson(`${baseUrl}/employee/seat-actions`, { ...payload, action: 'purchase' }, cashierCookie),
+  ]);
+  assert.deepEqual(results.map((result) => result.status).sort(), [201, 409]);
+  const state = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
+  const seats = state.seats.filter((seat) => seat.movieId === 'movie-001' && payload.seatIds.includes(seat.seatId));
+  assert.equal(seats.length, 2);
+  assert.equal(new Set(seats.map((seat) => seat.status)).size, 1);
+  assert.equal(state.seatActions.length, 1);
+  assert.equal(state.seatActions[0].total, 5000);
+  assert.equal(state.seatActions[0].ticketPriceHuf, 2500);
+  assert.equal((await postJson(`${baseUrl}/employee/seat-actions`, {
+    movieId: 'movie-001', seatIds: ['A3', 'A3'], action: 'reserve', expectedTicketPriceHuf: 2500,
+  }, cashierCookie)).status, 400);
+  const reserved = await postJson(`${baseUrl}/employee/seat-actions`, {
+    movieId: 'movie-001', seatIds: ['A4'], action: 'reserve', expectedTicketPriceHuf: 2500,
+  }, cashierCookie);
+  assert.equal(reserved.status, 201);
+  const reservation = (await reserved.json()).transaction;
+  assert.equal(reservation.channel, 'cashier');
+  assert.equal(reservation.operatorId, cashier.id);
+  const sold = await postJson(`${baseUrl}/employee/seat-actions`, {
+    movieId: 'movie-001', seatIds: ['A5'], action: 'purchase', expectedTicketPriceHuf: 2500,
+  }, cashierCookie);
+  assert.equal(sold.status, 201);
+  assert.equal((await sold.json()).transaction.status, 'sold');
+  await postJson(`${baseUrl}/seat-blocks`, { movieId: 'movie-001', seatId: 'A6', blocked: true }, adminCookie);
+  assert.equal((await postJson(`${baseUrl}/employee/seat-actions`, {
+    movieId: 'movie-001', seatIds: ['A6'], action: 'purchase', expectedTicketPriceHuf: 2500,
+  }, cashierCookie)).status, 409);
+});
+
+test('cashier cannot issue a legacy reservation when seat ownership is ambiguous', async (t) => {
+  const { baseUrl, adminCookie } = await startTestServer(t, {
+    seed: {
+      seats: [{ id: 'movie-001-A1', movieId: 'movie-001', seatId: 'A1', status: 'reserved' }],
+      seatActions: [
+        { id: 'old-1', movieId: 'movie-001', seatIds: ['A1'], action: 'reserve', status: 'reserved' },
+        { id: 'old-2', movieId: 'movie-001', seatIds: ['A1'], action: 'reserve', status: 'reserved' },
+      ],
+    },
+  });
+  const issue = await postJson(`${baseUrl}/employee/reservations/old-1/issue`, {
+    expectedTicketPriceHuf: 2500,
+  }, adminCookie);
+  assert.equal(issue.status, 409);
+  assert.equal((await issue.json()).code, 'RESERVATION_CHANGED');
+});
+
+test('a pending online checkout prevents a simultaneous cashier claim', async (t) => {
+  let releaseStart;
+  let notifyStart;
+  const started = new Promise((resolve) => { notifyStart = resolve; });
+  const gate = new Promise((resolve) => { releaseStart = resolve; });
+  const { baseUrl, adminCookie } = await startTestServer(t, {
+    merchant,
+    secretKey,
+    fetchImpl: async () => {
+      notifyStart();
+      await gate;
+      return signedResponse({ transactionId: 900001234, paymentUrl: 'https://sb-checkout.simplepay.hu/pay/demo' });
+    },
+  });
+  const payment = postJson(`${baseUrl}/payments`, {
+    movieId: 'movie-001', seatIds: ['B1'], customerEmail: 'test@example.com', expectedTicketPriceHuf: 2500,
+  });
+  try {
+    await started;
+    const cashier = await postJson(`${baseUrl}/employee/seat-actions`, {
+      movieId: 'movie-001', seatIds: ['B1'], action: 'reserve', expectedTicketPriceHuf: 2500,
+    }, adminCookie);
+    assert.equal(cashier.status, 409);
+  } finally {
+    releaseStart();
+  }
+  assert.equal((await payment).status, 201);
+});
+
+test('cashier issues whole reservations once, preserving locked and legacy prices', async (t) => {
+  const { baseUrl, adminCookie, databasePath } = await startTestServer(t, {
+    seed: {
+      seats: [{ id: 'movie-001-A3', movieId: 'movie-001', seatId: 'A3', status: 'reserved', blocked: true }],
+      seatActions: [{ id: 'legacy', movieId: 'movie-001', seatIds: ['A3'], action: 'reserve', status: 'reserved' }],
+    },
+  });
+  const online = await postJson(`${baseUrl}/seat-actions`, {
+    movieId: 'movie-001', seatIds: ['A1', 'A2'], action: 'reserve', channel: 'online', expectedTicketPriceHuf: 2500,
+  });
+  const reservation = (await online.json()).transaction;
+  assert.equal(reservation.ticketPriceHuf, 2500);
+  await postJson(`${baseUrl}/seat-blocks`, { movieId: 'movie-001', seatId: 'A1', blocked: true }, adminCookie);
+  await fetch(`${baseUrl}/movie-prices/movie-001`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ ticketPriceHuf: 3200 }),
+  });
+  const list = await (await fetch(`${baseUrl}/employee/reservations?movieId=movie-001`, {
+    headers: { Cookie: adminCookie },
+  })).json();
+  assert.equal(list.find((item) => item.id === reservation.id).ticketPriceHuf, 2500);
+  assert.equal(list.find((item) => item.id === 'legacy').ticketPriceHuf, 3200);
+  assert.equal(list.find((item) => item.id === 'legacy').priceLocked, false);
+  const issue = (id, price) => postJson(`${baseUrl}/employee/reservations/${id}/issue`, {
+    expectedTicketPriceHuf: price,
+  }, adminCookie);
+  assert.equal((await issue('legacy', 2500)).status, 409);
+  const [first, second] = await Promise.all([issue(reservation.id, 2500), issue(reservation.id, 2500)]);
+  assert.deepEqual([first.status, second.status].sort(), [201, 409]);
+  const sold = await (first.status === 201 ? first : second).json();
+  assert.equal(sold.transaction.total, 5000);
+  assert.equal(sold.transaction.reservationId, reservation.id);
+  assert.equal((await issue('legacy', 3200)).status, 201);
+  const state = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
+  assert.equal(state.seats.find((seat) => seat.seatId === 'A1').status, 'sold');
+  assert.equal(state.seats.find((seat) => seat.seatId === 'A1').blocked, true);
+  assert.equal(state.seatActions.find((item) => item.id === reservation.id).status, 'issued');
+  const logs = await (await fetch(`${baseUrl}/admin/bookings`, { headers: { Cookie: adminCookie } })).json();
+  assert.equal(logs.filter((item) => item.channel === 'cashier' && item.status === 'sold').length, 2);
+  assert.equal(logs.find((item) => item.id === reservation.id).status, 'issued');
+});
 
 function postJson(url, body, cookie) {
   return fetch(url, {

@@ -18,6 +18,7 @@ interface PaymentStartResponse {
 }
 
 interface SeatActionResponse {
+  transaction: { id: string };
   seats: SeatRecord[];
 }
 
@@ -98,6 +99,7 @@ export class SeatSelection implements OnInit {
   submitReservation(): void {
     if (
       !this.movieId ||
+      !this.ticketPriceHuf() ||
       this.selectedSeatCount() === 0 ||
       this.isLoading() ||
       this.isSubmitting()
@@ -119,16 +121,22 @@ export class SeatSelection implements OnInit {
         seatIds,
         action: 'reserve',
         channel: 'online',
+        expectedTicketPriceHuf: this.ticketPriceHuf(),
       })
       .subscribe({
         next: (response) => {
           this.setSeatStatuses(response.seats);
           this.selectedSeats.set(new Set());
           this.isSubmitting.set(false);
-          this.successMessage.set(`Sikeres foglalás: ${seatIds.join(', ')}.`);
+          this.successMessage.set(`Sikeres foglalás: ${seatIds.join(', ')}. Foglalási azonosító: ${response.transaction.id}.`);
         },
         error: (error: HttpErrorResponse) => {
           this.isSubmitting.set(false);
+          if (error.status === 409 && error.error?.code === 'PRICE_CHANGED' && this.movieId) {
+            this.actionError.set('A jegyár megváltozott. Ellenőrizd az új összeget, majd próbáld újra.');
+            this.loadTicketPrice(this.movieId);
+            return;
+          }
           if (error.status === 409) {
             this.actionError.set(
               'Egy vagy több választott szék időközben foglalt lett. Frissítettem a terem állapotát.',

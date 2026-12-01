@@ -9,7 +9,7 @@
 }
 
 .admin-panel {
-  width: min(100%, 56rem);
+  width: min(100%, 64rem);
   padding: 1.5rem;
   border: 1px solid var(--bronze);
   border-radius: 8px;
