@@ -2,19 +2,22 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.8.
 
-## Firebase
+## JSON Server
 
-The Firebase web app is configured in `src/firebase.ts`. Firebase Analytics starts
-in the browser when the environment supports it; it does not run during
-server-side rendering. The web configuration is public, so protect Firebase
-resources with appropriate security rules and API key restrictions.
+The user page reads movie data from `db.json`. Start the local API in a terminal:
+
+```bash
+npm run api
+```
+
+The movies endpoint is `http://localhost:3000/movies`.
 
 ## Development server
 
-To start a local development server, run:
+In a second terminal, start the Angular development server:
 
 ```bash
-ng serve
+npm start
 ```
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.

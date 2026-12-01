@@ -1,1 +1,56 @@
-<p>user works!</p>
+<div class="container">
+  <header class="header">
+    <h1>Kisújszállási Vigadó</h1>
+    <p>Jegyfoglaló rendszer</p>
+  </header>
+
+  <main class="content user-content">
+    <h2>Műsoron</h2>
+
+    @if (isLoading()) {
+      <p class="user-status" role="status">Filmek betöltése…</p>
+    } @else if (errorMessage()) {
+      <p class="user-error" role="alert">{{ errorMessage() }}</p>
+    } @else if (movies().length === 0) {
+      <p class="user-status">Jelenleg nincs elérhető film.</p>
+    } @else {
+      <div class="cards-row">
+        @for (movie of movies(); track movie.id) {
+          <article class="card">
+            <div class="card-poster">
+              @if (movie.posterUrl) {
+                <img [src]="movie.posterUrl" [alt]="movie.title + ' plakátja'" />
+              } @else {
+                <span class="poster-placeholder">Plakát hamarosan</span>
+              }
+            </div>
+            <div class="card-info">
+              <h3>{{ movie.title }}</h3>
+              <p class="card-meta">
+                {{ movie.genre }} · {{ movie.releaseYear }} · {{ movie.durationMinutes }} perc
+              </p>
+              <div class="movie-actions">
+                <button
+                  class="book-btn"
+                  type="button"
+                  [routerLink]="['/seats']"
+                  [queryParams]="{ movieId: movie.id, movieTitle: movie.title }"
+                >
+                  Foglalás
+                </button>
+                <button
+                  class="book-btn"
+                  type="button"
+                  [routerLink]="['/seats']"
+                  [queryParams]="{ movieId: movie.id, movieTitle: movie.title }"
+                >
+                  Jegyvásárlás
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </main>
+</div>

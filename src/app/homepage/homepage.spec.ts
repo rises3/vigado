@@ -13,7 +13,7 @@ describe('Homepage', () => {
   });
 
   it.each([
-    ['User', '/user', 'user works!'],
+    ['User', '/user', 'Műsoron'],
     ['Employee', '/employee', 'employee works!'],
     ['Admin', '/admin', 'admin works!'],
   ])('navigates from the %s button to %s', async (label, path, content) => {

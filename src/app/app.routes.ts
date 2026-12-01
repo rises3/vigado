@@ -3,6 +3,7 @@ import { Homepage } from './homepage/homepage';
 import { User } from './user/user';
 import { Employee } from './employee/employee';
 import { Admin } from './admin/admin';
+import { SeatSelection } from './seat-selection/seat-selection';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'homepage', pathMatch: 'full' },
@@ -10,4 +11,5 @@ export const routes: Routes = [
   { path: 'user', component: User },
   { path: 'employee', component: Employee },
   { path: 'admin', component: Admin },
+  { path: 'seats', component: SeatSelection },
 ];

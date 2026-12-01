@@ -1,0 +1,49 @@
+<div class="container">
+  <header class="header">
+    <h1>Helyválasztás</h1>
+    @if (movieTitle) {
+      <p>{{ movieTitle }}</p>
+    }
+  </header>
+
+  <main class="content seat-selection-content">
+    <a class="back-link" routerLink="/user">Vissza a filmekhez</a>
+
+    <section class="seat-selection" aria-label="Moziterem és ülőhelyek">
+      <div class="cinema-screen">Vászon</div>
+
+      <div class="seat-map">
+        <div class="seat-grid">
+          @for (row of rows; track row.label) {
+            <div class="seat-row">
+              <span class="seat-row-label" [attr.aria-label]="'' + row.label + ' sor'">
+                {{ row.label }}
+              </span>
+              @for (seatNumber of row.seatNumbers; track seatNumber) {
+                <button
+                  class="seat"
+                  type="button"
+                  [class.seat-selected]="isSelected(row.label + seatNumber)"
+                  [attr.aria-label]="row.label + ' sor, ' + seatNumber + '. szék'"
+                  [attr.aria-pressed]="isSelected(row.label + seatNumber)"
+                  (click)="toggleSeat(row.label + seatNumber)"
+                >
+                  {{ seatNumber }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="seat-legend">
+        <span><span class="legend-seat"></span>Szabad</span>
+        <span><span class="legend-seat legend-seat-selected"></span>Kiválasztva</span>
+      </div>
+    </section>
+
+    <p class="selected-seat-count" aria-live="polite">
+      Kiválasztott székek: {{ selectedSeatCount() }}
+    </p>
+  </main>
+</div>

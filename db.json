@@ -1,0 +1,31 @@
+{
+  "movies": [
+    {
+      "id": "movie-001",
+      "title": "Dűne: Második rész",
+      "genre": "Sci-fi, kaland",
+      "durationMinutes": 166,
+      "releaseYear": 2024,
+      "posterUrl": null,
+      "isActive": true
+    },
+    {
+      "id": "movie-002",
+      "title": "Oppenheimer",
+      "genre": "Életrajzi dráma",
+      "durationMinutes": 180,
+      "releaseYear": 2023,
+      "posterUrl": null,
+      "isActive": true
+    },
+    {
+      "id": "movie-003",
+      "title": "Agymanók 2",
+      "genre": "Animáció, családi",
+      "durationMinutes": 96,
+      "releaseYear": 2024,
+      "posterUrl": null,
+      "isActive": true
+    }
+  ]
+}

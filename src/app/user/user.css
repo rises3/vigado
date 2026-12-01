@@ -1,0 +1,64 @@
+.user-content .cards-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 0 0 auto;
+  align-items: start;
+}
+
+.user-content .card {
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.user-content .card-poster {
+  height: 12rem;
+}
+
+.movie-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.movie-actions .book-btn {
+  flex: 1;
+  margin-top: 0;
+  padding: 0.45rem 0.35rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.poster-placeholder {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  color: var(--muted);
+  font-family: "Cinzel", "Times New Roman", serif;
+  font-size: 0.85rem;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.user-status,
+.user-error {
+  margin: auto;
+  padding: 1rem;
+  text-align: center;
+}
+
+.user-error {
+  color: #ffb3a8;
+}
+
+@media (max-width: 480px) {
+  .user-content .cards-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .user-content .card-poster {
+    height: 10rem;
+    border-right: none;
+    border-bottom: 1px dashed var(--bronze);
+  }
+}
